@@ -1,0 +1,3 @@
+{ "compilerOptions": { "target": "ES2022", "module": "NodeNext", "moduleResolution": "NodeNext", "strict": true,
+  "noUnusedLocals": true, "skipLibCheck": true, "outDir": "dist", "typeRoots": ["/opt/npm-tools/node_modules/@types"], "types": ["node"] },
+  "include": ["src"] }
