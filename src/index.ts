@@ -2,9 +2,9 @@ import { Listener } from './raknet/listener.js';
 import { dial, pingServer } from './raknet/dialer.js';
 import { bridge } from './proxy.js';
 
-const TARGET_HOST = process.env.TARGET_HOST ?? 'infinitytime.fun';
+const TARGET_HOST = process.env.TARGET_HOST ?? '127.0.0.1';
 const TARGET_PORT = Number(process.env.TARGET_PORT ?? 19132);
-const LISTEN_PORT = Number(process.env.LISTEN_PORT ?? 19132);
+const LISTEN_PORT = Number(process.env.LISTEN_PORT ?? 19133);
 const FALLBACK_MOTD = 'MCPE;Bedrock Proxy;975;1.26.0;0;100;0;Proxy;Survival;1;19132;19133;';
 
 function rewriteMotd(raw: string, guid: bigint, port: number): string {
