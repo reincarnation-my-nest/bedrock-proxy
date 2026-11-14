@@ -27,6 +27,8 @@ export class BinaryReader {
     f32le(): number { this.need(4); const v = this.data.readFloatLE(this.offset); this.offset += 4; return v; }
     f64le(): number { this.need(8); const v = this.data.readDoubleLE(this.offset); this.offset += 8; return v; }
 
+    i32be(): number { this.need(4); const v = this.data.readInt32BE(this.offset); this.offset += 4; return v; }
+
     varUInt(): number {
         let result = 0, shift = 0;
         for (let i = 0; i < MAX_VARUINT32; i++) {
@@ -104,6 +106,8 @@ export class BinaryWriter {
     i64le(v: bigint | number): void { this.ensure(8); this.buf.writeBigInt64LE(BigInt.asIntN(64, BigInt(v)), this.len); this.len += 8; }
     f32le(v: number): void { this.ensure(4); this.buf.writeFloatLE(v, this.len); this.len += 4; }
     f64le(v: number): void { this.ensure(8); this.buf.writeDoubleLE(v, this.len); this.len += 8; }
+
+    i32be(v: number): void { this.ensure(4); this.buf.writeInt32BE(v | 0, this.len); this.len += 4; }
 
     varUInt(v: number): void {
         v >>>= 0;

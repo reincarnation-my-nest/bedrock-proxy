@@ -1,78 +1,110 @@
 import type { Conn } from './raknet/conn.js';
 import {
-    isBatch, decodeBatch, encodeBatch, INITIAL, algoName,
+    isBatch,
+    decodeBatch,
+    encodeBatch,
+    INITIAL,
     type CompressionState,
 } from './protocol/batch.js';
 import {
-    NetworkSettingsPacket, RequestNetworkSettingsPacket, RawPacket, type Packet,
+    ServerToClientHandshakePacket,
+    ClientToServerHandshakePacket,
+    LoginPacket,
+    type Packet,
 } from './protocol/packets/index.js';
+import { EncryptionSession } from './protocol/encryption.js';
+import {
+    generateLoginKeyPair,
+    rewriteLogin,
+} from './protocol/login-signer.js';
 
-function summarize(packets: Packet[]): string {
-    return packets.map((p) => {
-        const size = p instanceof RawPacket ? p.payload.length : 'typed';
-        return `0x${p.pid.toString(16)}(${size})`;
-    }).join(' ');
-} // for logs ...
-
-function stateTag(s: CompressionState): string {
-    return s.enabled ? `env/${algoName(s.algorithm)}/${s.threshold}` : 'off';
-}
+const FE_PREFIX = Buffer.from([0xfe]);
 
 export function bridge(client: Conn, server: Conn): void {
     let c2s: CompressionState = INITIAL;
     let s2c: CompressionState = INITIAL;
+    const encryption = new EncryptionSession();
 
-    client.on('data', (data: Buffer) => {
-        if (!isBatch(data)) { server.write(data); return; }
+    const loginKey = generateLoginKeyPair();
+    let loginRewritten = false;
+
+    const sendToServer = (packets: Packet[], state: CompressionState): void => {
+        let buf = encodeBatch(packets, state);
+        if (encryption.active) {
+            const encrypted = encryption.encryptBatch(buf.subarray(1));
+            buf = Buffer.concat([FE_PREFIX, encrypted]);
+        }
+        server.write(buf);
+    };
+
+    const receiveFromServer = (raw: Buffer): Buffer => {
+        if (!encryption.active) return raw;
+        const decrypted = encryption.decryptBatch(raw.subarray(1));
+        return Buffer.concat([FE_PREFIX, decrypted]);
+    };
+
+    client.on('data', (raw: Buffer) => {
+        if (!isBatch(raw)) {
+            server.write(raw);
+            return;
+        }
         try {
             const before = c2s;
-            const { packets, newState } = decodeBatch(data, before);
-            console.log(`[c2s] ${stateTag(before)} ${packets.length}pkt ${summarize(packets)}`);
+            const { packets, newState } = decodeBatch(raw, before);
 
-            server.write(encodeBatch(packets, before));
-
-            if (packets.some((p) => p instanceof RequestNetworkSettingsPacket) && !before.enabled) {
-                console.log(`[c2s] RequestNetworkSettings → envelope on (defaults)`);
+            if (!loginRewritten) {
+                for (const p of packets) {
+                    if (p instanceof LoginPacket) {
+                        const { newAuthInfoJson, newClientDataJwt } = rewriteLogin(
+                            p.authInfoJson,
+                            p.clientDataJwt,
+                            loginKey.privateKey,
+                            loginKey.publicKeyDer,
+                        );
+                        p.authInfoJson = newAuthInfoJson;
+                        p.clientDataJwt = newClientDataJwt;
+                        loginRewritten = true;
+                        console.log('[proxy] login rewritten');
+                        break;
+                    }
+                }
             }
+
+            sendToServer(packets, before);
             c2s = newState;
         } catch (e) {
-            console.warn('[c2s] batch error:', (e as Error).message,
-                'head:', data.subarray(0, 24).toString('hex'));
+            console.warn('[c2s] batch error:', (e as Error).message);
             client.close('protocol error');
         }
     });
 
-    server.on('data', (data: Buffer) => {
-        if (!isBatch(data)) { client.write(data); return; }
+    server.on('data', (raw: Buffer) => {
+        if (!isBatch(raw)) {
+            client.write(raw);
+            return;
+        }
         try {
             const before = s2c;
+            const data = receiveFromServer(raw);
             const { packets, newState } = decodeBatch(data, before);
-            console.log(`[s2c] ${stateTag(before)} ${packets.length}pkt ${summarize(packets)}`);
 
-            client.write(encodeBatch(packets, before));
-
-            let settingsSeen = false;
+            const forClient: Packet[] = [];
             for (const p of packets) {
-                if (p instanceof NetworkSettingsPacket) {
-                    const next: CompressionState = {
-                        enabled: true,
-                        threshold: p.compressionThreshold,
-                        algorithm: p.compressionAlgorithm,
-                    };
-                    c2s = { ...next };
-                    s2c = { ...next };
-                    console.log(
-                        `[compression] threshold=${p.compressionThreshold} ` +
-                        `algorithm=${algoName(p.compressionAlgorithm)}`,
-                    );
-                    settingsSeen = true;
-                    break;
+                if (p instanceof ServerToClientHandshakePacket && !encryption.active) {
+                    encryption.onHandshake(p.jwt, loginKey.privateKey);
+                    sendToServer([new ClientToServerHandshakePacket()], c2s);
+                    console.log('[proxy] encryption active');
+                    continue;
                 }
+                forClient.push(p);
             }
-            if (!settingsSeen) s2c = newState;
+
+            if (forClient.length > 0) {
+                client.write(encodeBatch(forClient, before));
+            }
+            s2c = newState;
         } catch (e) {
-            console.warn('[s2c] batch error:', (e as Error).message,
-                'head:', data.subarray(0, 24).toString('hex'));
+            console.warn('[s2c] batch error:', (e as Error).message);
             server.close('protocol error');
         }
     });
