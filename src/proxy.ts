@@ -12,6 +12,8 @@ import {
     LoginPacket,
     type Packet,
     RequestNetworkSettingsPacket,
+    SetPlayerGameTypePacket,
+    UpdatePlayerGameTypePacket,
 } from './protocol/packets/index.js';
 import { EncryptionSession } from './protocol/encryption.js';
 import {
@@ -125,13 +127,19 @@ export function bridge(client: Conn, server: Conn): void {
                         continue;
                     }
                 }
+                if (p instanceof UpdatePlayerGameTypePacket) {
+                    forClient.push(p);
+                    const targetGamemode = p.gamemode === 5 ? 0 : p.gamemode;
+                    forClient.push(new SetPlayerGameTypePacket(targetGamemode));
+                    continue;
+                }
 
                 if (p.pid === 156 || p.pid === 5) {
                     const rawBuf: Buffer | undefined = (p as any).payload ?? (p as any).data;
                     //console.log(`[S2C err pid=${p.pid}]`, rawBuf?.toString('hex'), rawBuf?.toString('utf8'));
                 }
 
-                console.log('[s2c] pid: ' + p.pid);
+                //console.log('[s2c] pid: ' + p.pid);
                 forClient.push(p);
             }
 

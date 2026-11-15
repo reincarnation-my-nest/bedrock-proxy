@@ -19,3 +19,5 @@ export * from './biome-definition-list.js';
 export * from './add-actor.js';
 export * from './start-game.js';
 //export * from './movement-prediction-sync.tsbackk';
+export * from './set-player-game-type.js';
+export * from './update-player-game-type.js';

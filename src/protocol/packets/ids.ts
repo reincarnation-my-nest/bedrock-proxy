@@ -17,4 +17,6 @@ export const PacketIds = {
     AddActor:                0x0d,
     StartGame:               0x0b,
     MovementPredictionSync:  0x13c,
+    SetPlayerGameType:       0x3e,
+    UpdatePlayerGameType:    0x97,
 } as const;
