@@ -14,3 +14,8 @@ export * from './set-entity-data.js';
 export * from './level-sound-event.js';
 export * from './inventory-transaction.js';
 export * from './player-auth-input.js';
+export * from './entity-event.js';
+export * from './biome-definition-list.js';
+export * from './add-actor.js';
+export * from './start-game.js';
+//export * from './movement-prediction-sync.tsbackk';

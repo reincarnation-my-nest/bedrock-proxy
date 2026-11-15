@@ -6,7 +6,17 @@ import { ProtocolVersions } from '../versions.js';
 import { mapBlockIdToLatest } from '../block-mapper.js';
 import { type ItemInstance, readItemOld, writeItemOld } from '../codec/item-codec.js';
 
+interface InventoryActionData {
+    sourceType: number;
+    windowId: number;
+    sourceFlags: number;
+    slot: number;
+    oldItem: ItemInstance;
+    newItem: ItemInstance;
+}
+
 interface ItemUseData {
+    actions: InventoryActionData[];
     actionType: number;
     triggerType: number;
     blockX: number;
@@ -29,7 +39,6 @@ export class InventoryTransactionPacket implements Packet {
     transactionType = 0;
     itemUse: ItemUseData | null = null;
     rest: Buffer = Buffer.alloc(0);
-    actionsCount = 0;
 
     read(r: BinaryReader, protocol: number): void {
         this.legacyRequestId = r.varInt();
@@ -47,10 +56,39 @@ export class InventoryTransactionPacket implements Packet {
         this.transactionType = r.varUInt();
 
         if (this.transactionType === 2) {
-            this.actionsCount = r.varUInt();
-            if (this.actionsCount > 0) {
-                throw new Error(`InventoryTransaction ITEM_USE with ${this.actionsCount} actions not implemented`);
+            const actionsCount = r.varUInt();
+            const actions: InventoryActionData[] = [];
+
+            for (let i = 0; i < actionsCount; i++) {
+                const sourceType = r.varUInt();
+                let windowId = 0;
+                let sourceFlags = 0;
+
+                if (sourceType === 0) {
+                    windowId = r.varInt();
+                } else if (sourceType === 2) {
+                    sourceFlags = r.varUInt();
+                }
+
+                const slot = r.varUInt();
+                const oldItem = readItemOld(r);
+                const newItem = readItemOld(r);
+
+                if (protocol < ProtocolVersions.Latest) {
+                    oldItem.blockRuntimeId = mapBlockIdToLatest(oldItem.blockRuntimeId, protocol);
+                    newItem.blockRuntimeId = mapBlockIdToLatest(newItem.blockRuntimeId, protocol);
+                }
+
+                actions.push({
+                    sourceType,
+                    windowId,
+                    sourceFlags,
+                    slot,
+                    oldItem,
+                    newItem,
+                });
             }
+
             const actionType = r.varUInt();
             const triggerType = r.varUInt();
             const blockX = r.varInt();
@@ -72,6 +110,7 @@ export class InventoryTransactionPacket implements Packet {
             const clientCooldownState = protocol >= ProtocolVersions.Protocol1_26_10 ? r.u8() : 0;
 
             this.itemUse = {
+                actions,
                 actionType,
                 triggerType,
                 blockX,
@@ -107,8 +146,21 @@ export class InventoryTransactionPacket implements Packet {
         w.varUInt(this.transactionType);
 
         if (this.transactionType === 2 && this.itemUse) {
-            w.varUInt(this.actionsCount);
             const u = this.itemUse;
+            w.varUInt(u.actions.length);
+
+            for (const a of u.actions) {
+                w.varUInt(a.sourceType);
+                if (a.sourceType === 0) {
+                    w.varInt(a.windowId);
+                } else if (a.sourceType === 2) {
+                    w.varUInt(a.sourceFlags);
+                }
+                w.varUInt(a.slot);
+                writeItemOld(w, a.oldItem, ProtocolVersions.Latest);
+                writeItemOld(w, a.newItem, ProtocolVersions.Latest);
+            }
+
             w.varUInt(u.actionType);
             w.varUInt(u.triggerType);
             w.varInt(u.blockX);

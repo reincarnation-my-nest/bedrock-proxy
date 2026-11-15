@@ -12,4 +12,9 @@ export const PacketIds = {
     LevelSoundEvent:         0x7b,
     InventoryTransaction:    0x1e,
     PlayerAuthInput:         0x90,
+    EntityEvent:             0x1b,
+    BiomeDefinitionList:     0x7a,
+    AddActor:                0x0d,
+    StartGame:               0x0b,
+    MovementPredictionSync:  0x13c,
 } as const;

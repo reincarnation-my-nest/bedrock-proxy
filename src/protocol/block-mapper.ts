@@ -28,7 +28,7 @@ for (const [proto, table] of BLOCK_MAPS.entries()) {
 export function mapBlockId(id975: number, targetProtocol: number): number {
     const table = BLOCK_MAPS.get(targetProtocol);
     if (!table) return id975;
-    return id975 >= 0 && id975 < table.length ? table[id975] : 0;
+    return id975 >= 0 && id975 < table.length ? table[id975] : id975;
 }
 
 export function mapBlockIdToLatest(idOld: number, sourceProtocol: number): number {

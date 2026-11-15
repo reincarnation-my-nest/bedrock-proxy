@@ -59,7 +59,21 @@ export function decodeBatch(data: Buffer, state: CompressionState, protocol: num
 
     const r = new BinaryReader(payload);
     const packets: Packet[] = [];
-    while (!r.eof) packets.push(readFrame(r, protocol));
+    while (!r.eof) {
+        const frameStart = r.offset;
+        try {
+            const pkt = readFrame(r, protocol);
+            packets.push(pkt);
+        } catch (err) {
+            console.log(
+                '[batch-error] offset:', frameStart,
+                'total:', payload.length,
+                'hex:', payload.subarray(frameStart, frameStart + 32).toString('hex')
+            );
+            throw err;
+        }
+    }
+
 
     let newState = state;
     for (const p of packets) {

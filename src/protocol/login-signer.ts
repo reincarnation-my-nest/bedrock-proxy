@@ -71,6 +71,13 @@ export function rewriteLogin(
         const tokenClaims = decodeJwtClaims<Record<string, unknown>>(authInfo.Token);
         const now = Math.floor(Date.now() / 1000);
 
+        const realUuid =
+            typeof tokenClaims.leguuid === 'string' && tokenClaims.leguuid.length > 0
+                ? tokenClaims.leguuid
+                : typeof tokenClaims.identity === 'string' && tokenClaims.identity.length > 0
+                    ? tokenClaims.identity
+                    : randomUUID();
+
         const newTokenClaims = {
             aud: typeof tokenClaims.aud === 'string' && tokenClaims.aud.length > 0
                 ? tokenClaims.aud
@@ -79,9 +86,7 @@ export function rewriteLogin(
             exp: now + 3600,
             iat: now,
             iss: 'self',
-            leguuid: typeof tokenClaims.identity === 'string' && tokenClaims.identity.length > 0
-                ? tokenClaims.identity
-                : randomUUID(),
+            leguuid: realUuid,
             mid: typeof tokenClaims.mid === 'string' ? tokenClaims.mid : '',
             nbf: now - 60,
             sub: typeof tokenClaims.sub === 'string' ? tokenClaims.sub : '',
@@ -102,6 +107,7 @@ export function rewriteLogin(
             newClientDataJwt,
         };
     }
+
 
     let chain: string[] | undefined = authInfo.chain;
     const isWrappedInCertificate = !chain && typeof authInfo.Certificate === 'string';

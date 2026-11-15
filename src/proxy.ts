@@ -80,7 +80,16 @@ export function bridge(client: Conn, server: Conn): void {
                 }
             }
 
-            sendToServer(packets, before);
+            const forServer = packets.filter((p) => {
+                if (protocol < ProtocolVersions.Latest && p.pid === 322) {
+                    return false;
+                }
+                return true;
+            });
+
+            if (forServer.length > 0) {
+                sendToServer(forServer, before);
+            }
             c2s = newState;
         } catch (e) {
             console.warn('[c2s] batch error:', (e as Error).message);
@@ -106,6 +115,23 @@ export function bridge(client: Conn, server: Conn): void {
                     console.log('[proxy] encryption active');
                     continue;
                 }
+                if (protocol <= ProtocolVersions.Protocol1_26_0) {
+                    if (p.pid === 337 || p.pid === 338 || p.pid === 341 || p.pid === 344 || p.pid === 345) {
+                        continue;
+                    }
+                }
+                if (protocol <= ProtocolVersions.Protocol1_26_10) {
+                    if (p.pid === 346 || p.pid === 347) {
+                        continue;
+                    }
+                }
+
+                if (p.pid === 156 || p.pid === 5) {
+                    const rawBuf: Buffer | undefined = (p as any).payload ?? (p as any).data;
+                    //console.log(`[S2C err pid=${p.pid}]`, rawBuf?.toString('hex'), rawBuf?.toString('utf8'));
+                }
+
+                console.log('[s2c] pid: ' + p.pid);
                 forClient.push(p);
             }
 

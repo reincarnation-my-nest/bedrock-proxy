@@ -4,13 +4,13 @@ import { PacketIds } from './ids.js';
 import { registerPacket } from './registry.js';
 import { ProtocolVersions } from '../versions.js';
 
-interface EntityDataEntry {
+export interface EntityDataEntry {
     key: number;
     type: number;
     value: unknown;
 }
 
-function readEntityDataMap(r: BinaryReader): EntityDataEntry[] {
+export function readEntityDataMap(r: BinaryReader): EntityDataEntry[] {
     const count = r.varUInt();
     const list: EntityDataEntry[] = [];
 
@@ -60,7 +60,7 @@ function readEntityDataMap(r: BinaryReader): EntityDataEntry[] {
     return list;
 }
 
-function writeEntityDataMap(w: BinaryWriter, list: EntityDataEntry[]): void {
+export function writeEntityDataMap(w: BinaryWriter, list: EntityDataEntry[]): void {
     w.varUInt(list.length);
     for (const entry of list) {
         w.varUInt(entry.key);
