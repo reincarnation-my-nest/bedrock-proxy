@@ -65,7 +65,7 @@ export class LevelChunkPacket implements Packet {
             this.subChunkCount < 0xfffffffe &&
             outPayload.length > 0
         ) {
-            outPayload = remapChunkPayload(outPayload, this.subChunkCount);
+            outPayload = remapChunkPayload(outPayload, this.subChunkCount, protocol);
         }
 
         w.varUInt(outPayload.length);

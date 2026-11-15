@@ -91,7 +91,7 @@ export function readItemOld(r: BinaryReader): ItemInstance {
     };
 }
 
-export function writeItemOld(w: BinaryWriter, item: ItemInstance): void {
+export function writeItemOld(w: BinaryWriter, item: ItemInstance, protocol: number): void {
     w.varInt(item.networkId);
     if (item.networkId === 0) {
         return;
@@ -105,13 +105,10 @@ export function writeItemOld(w: BinaryWriter, item: ItemInstance): void {
         w.varInt(item.stackNetworkId);
     }
 
-    w.varInt(mapBlockId(item.blockRuntimeId));
+    w.varInt(mapBlockId(item.blockRuntimeId, protocol));
 
+    w.varUInt(item.extraData.length);
     if (item.extraData.length > 0) {
-        w.varUInt(item.extraData.length);
         w.bytes(item.extraData);
-    } else {
-        w.varUInt(2);
-        w.i16le(0);
     }
 }

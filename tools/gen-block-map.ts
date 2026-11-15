@@ -106,7 +106,7 @@ function stateKey(b: BlockStateEntry): string {
 }
 
 const blocks975 = loadCanonicalBlocks('data/blocks_975.nbt');
-const blocks944 = loadCanonicalBlocks('data/blocks_944.nbt');
+const blocks944 = loadCanonicalBlocks('data/blocks_924.nbt');
 
 const map944 = new Map<string, number>();
 let stoneId944 = 0;

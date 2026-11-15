@@ -53,7 +53,7 @@ export function rewriteLogin(
 
     const clientClaims = decodeJwtClaims<Record<string, unknown>>(clientDataJwt);
 
-    if (protocolVersion === ProtocolVersions.Protocol1_26_10) {
+    if (protocolVersion <= ProtocolVersions.Protocol1_26_10) {
         if (typeof clientClaims.FilterProfanity !== 'boolean') {
             clientClaims.FilterProfanity = false;
         }

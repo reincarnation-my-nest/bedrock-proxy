@@ -78,8 +78,8 @@ export class InventorySlotPacket implements Packet {
             writeItemNew(w, this.item);
         } else {
             writeFullContainerName(w, this.containerNameData ?? { containerId: 0, dynamicId: null });
-            writeItemOld(w, this.storageItem ?? { ...AIR_ITEM });
-            writeItemOld(w, this.item);
+            writeItemOld(w, this.storageItem ?? { ...AIR_ITEM }, protocol);
+            writeItemOld(w, this.item, protocol);
         }
     }
 }

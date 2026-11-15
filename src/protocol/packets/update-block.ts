@@ -28,7 +28,7 @@ export class UpdateBlockPacket implements Packet {
         w.varUInt(this.y);
         w.varInt(this.z);
         const outId = protocol <= ProtocolVersions.Protocol1_26_10
-            ? mapBlockId(this.blockRuntimeId)
+            ? mapBlockId(this.blockRuntimeId, protocol)
             : this.blockRuntimeId;
         w.varUInt(outId);
         w.varUInt(this.flags);

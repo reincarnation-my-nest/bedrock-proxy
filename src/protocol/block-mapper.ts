@@ -1,25 +1,51 @@
 import fs from 'node:fs';
 import { BinaryReader, BinaryWriter } from './binary.js';
+import { ProtocolVersions } from './versions.js';
 
-const mapBuf = fs.readFileSync('data/block_map_975_to_944.bin');
-export const BLOCK_MAP_975_TO_944 = new Uint32Array(
-    mapBuf.buffer,
-    mapBuf.byteOffset,
-    mapBuf.byteLength / 4,
-);
-
-let loggedSample = false;
-
-export function mapBlockId(id975: number): number {
-    if (!loggedSample) {
-        //console.log('[block-mapper] sample raw id975:', id975, '-> mapped:', BLOCK_MAP_975_TO_944[id975]);
-    }
-    return id975 >= 0 && id975 < BLOCK_MAP_975_TO_944.length
-        ? BLOCK_MAP_975_TO_944[id975]
-        : 0;
+function loadMap(filePath: string): Uint32Array {
+    const buf = fs.readFileSync(filePath);
+    return new Uint32Array(buf.buffer, buf.byteOffset, buf.byteLength / 4);
 }
 
-export function remapChunkPayload(payload: Buffer, subChunkCount: number): Buffer {
+const BLOCK_MAPS = new Map<number, Uint32Array>([
+    [ProtocolVersions.Protocol1_26_10, loadMap('data/block_map_975_to_944.bin')],
+    [ProtocolVersions.Protocol1_26_0, loadMap('data/block_map_975_to_924.bin')],
+]);
+
+const REVERSE_BLOCK_MAPS = new Map<number, Map<number, number>>();
+
+for (const [proto, table] of BLOCK_MAPS.entries()) {
+    const rev = new Map<number, number>();
+    for (let id975 = 0; id975 < table.length; id975++) {
+        const idOld = table[id975];
+        if (!rev.has(idOld)) {
+            rev.set(idOld, id975);
+        }
+    }
+    REVERSE_BLOCK_MAPS.set(proto, rev);
+}
+
+export function mapBlockId(id975: number, targetProtocol: number): number {
+    const table = BLOCK_MAPS.get(targetProtocol);
+    if (!table) return id975;
+    return id975 >= 0 && id975 < table.length ? table[id975] : 0;
+}
+
+export function mapBlockIdToLatest(idOld: number, sourceProtocol: number): number {
+    const rev = REVERSE_BLOCK_MAPS.get(sourceProtocol);
+    if (!rev) return idOld;
+    return rev.get(idOld) ?? idOld;
+}
+
+export function remapChunkPayload(
+    payload: Buffer,
+    subChunkCount: number,
+    targetProtocol: number,
+): Buffer {
+    if (!BLOCK_MAPS.has(targetProtocol)) {
+        return payload;
+    }
+
     const r = new BinaryReader(payload);
     const w = new BinaryWriter(payload.length);
 
@@ -29,7 +55,6 @@ export function remapChunkPayload(payload: Buffer, subChunkCount: number): Buffe
         w.u8(version);
 
         if (version !== 8 && version !== 9) {
-            //console.log('[block-mapper] unknown subchunk version:', version);
             w.bytes(r.bytes(r.remaining));
             return w.toBuffer();
         }
@@ -50,10 +75,7 @@ export function remapChunkPayload(payload: Buffer, subChunkCount: number): Buffe
 
             if (bitsPerBlock === 0) {
                 const id = r.varInt();
-                if (!loggedSample) {
-                    //console.log('[block-mapper] bits=0, isRuntime:', isRuntime, 'raw id:', id);
-                }
-                w.varInt(isRuntime ? mapBlockId(id) : id);
+                w.varInt(isRuntime ? mapBlockId(id, targetProtocol) : id);
                 continue;
             }
 
@@ -65,12 +87,8 @@ export function remapChunkPayload(payload: Buffer, subChunkCount: number): Buffe
             w.varInt(paletteLen);
             for (let p = 0; p < paletteLen; p++) {
                 const id = r.varInt();
-                if (!loggedSample) {
-                    //console.log('[block-mapper] bits=' + bitsPerBlock, 'isRuntime:', isRuntime, 'raw id:', id);
-                }
-                w.varInt(isRuntime ? mapBlockId(id) : id);
+                w.varInt(isRuntime ? mapBlockId(id, targetProtocol) : id);
             }
-            loggedSample = true;
         }
     }
 

@@ -10,4 +10,6 @@ export const PacketIds = {
     LevelChunk:              0x3a,
     SetEntityData:           0x27,
     LevelSoundEvent:         0x7b,
+    InventoryTransaction:    0x1e,
+    PlayerAuthInput:         0x90,
 } as const;
