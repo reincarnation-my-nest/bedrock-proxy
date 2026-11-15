@@ -1,19 +1,23 @@
-import { Reader, Writer } from './binary.js';
-import { Address } from './address.js';
-import * as ID from './message-ids.js';
+import { Reader, Writer } from "./binary.js";
+import { Address } from "./address.js";
+import * as ID from "./message-ids.js";
 
 function expectId(r: Reader, id: number): void {
     const got = r.u8();
-    if (got !== id) throw new Error(`Unexpected packet id 0x${got.toString(16)}, expected 0x${id.toString(16)}`);
+    if (got !== id)
+        throw new Error(
+            `Unexpected packet id 0x${got.toString(16)}, expected 0x${id.toString(16)}`,
+        );
 }
 
 function readMagic(r: Reader): void {
-    if (!r.bytes(16).equals(ID.UNCONNECTED_SEQUENCE)) throw new Error('Bad RakNet magic');
+    if (!r.bytes(16).equals(ID.UNCONNECTED_SEQUENCE))
+        throw new Error("Bad RakNet magic");
 }
 
 function writeInternalAddresses(w: Writer): void {
-    Address.of('127.0.0.1', 0).write(w);
-    for (let i = 1; i < 20; i++) Address.of('0.0.0.0', 0).write(w);
+    Address.of("127.0.0.1", 0).write(w);
+    for (let i = 1; i < 20; i++) Address.of("0.0.0.0", 0).write(w);
 }
 
 export class UnconnectedPing {
@@ -22,7 +26,11 @@ export class UnconnectedPing {
 
     marshal(openConnections = false): Buffer {
         const w = new Writer(33);
-        w.u8(openConnections ? ID.ID_UNCONNECTED_PING_OPEN_CONNECTIONS : ID.ID_UNCONNECTED_PING);
+        w.u8(
+            openConnections
+                ? ID.ID_UNCONNECTED_PING_OPEN_CONNECTIONS
+                : ID.ID_UNCONNECTED_PING,
+        );
         w.u64(this.pingTime);
         w.bytes(ID.UNCONNECTED_SEQUENCE);
         w.u64(this.clientGUID);
@@ -102,7 +110,10 @@ export class OpenConnectionReply1 {
         w.u8(ID.ID_OPEN_CONNECTION_REPLY_1);
         w.bytes(ID.UNCONNECTED_SEQUENCE);
         w.u64(this.serverGUID);
-        if (this.serverHasSecurity) { w.u8(1); w.u32(this.cookie); } else w.u8(0);
+        if (this.serverHasSecurity) {
+            w.u8(1);
+            w.u32(this.cookie);
+        } else w.u8(0);
         w.u16(this.mtu);
         return w.toBuffer();
     }
@@ -131,7 +142,10 @@ export class OpenConnectionRequest2 {
         const w = new Writer(64);
         w.u8(ID.ID_OPEN_CONNECTION_REQUEST_2);
         w.bytes(ID.UNCONNECTED_SEQUENCE);
-        if (this.serverHasSecurity) { w.u32(this.cookie); w.u8(0); }
+        if (this.serverHasSecurity) {
+            w.u32(this.cookie);
+            w.u8(0);
+        }
         this.serverAddress.write(w);
         w.u16(this.mtu);
         w.u64(this.clientGUID);
@@ -144,7 +158,10 @@ export class OpenConnectionRequest2 {
         readMagic(r);
         const p = new OpenConnectionRequest2();
         p.serverHasSecurity = hasSecurity;
-        if (hasSecurity) { p.cookie = r.u32(); r.skip(1); }
+        if (hasSecurity) {
+            p.cookie = r.u32();
+            r.skip(1);
+        }
         p.serverAddress = Address.read(r);
         p.mtu = r.u16();
         p.clientGUID = r.u64();
@@ -190,7 +207,10 @@ export function marshalOffline(id: number, serverGUID: bigint): Buffer {
     return w.toBuffer();
 }
 
-export function marshalIncompatibleProtocol(protocol: number, serverGUID: bigint): Buffer {
+export function marshalIncompatibleProtocol(
+    protocol: number,
+    serverGUID: bigint,
+): Buffer {
     const w = new Writer(26);
     w.u8(ID.ID_INCOMPATIBLE_PROTOCOL_VERSION);
     w.u8(protocol);

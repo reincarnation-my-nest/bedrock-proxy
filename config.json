@@ -1,0 +1,7 @@
+{
+  "language": "ru",
+  "listenPort": 19133,
+  "targetHost": "127.0.0.1",
+  "targetPort": 19132,
+  "debugMode": true
+}

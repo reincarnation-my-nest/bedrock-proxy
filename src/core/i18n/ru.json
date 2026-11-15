@@ -1,0 +1,63 @@
+{
+  "proxy.starting": "Запуск {yellow}прокси{/yellow}{white}...{/white}",
+  "proxy.listening": "Прокси занимает адрес: {cyan}{address}{/cyan}",
+  "proxy.started": "Прокси запущен за {green}{time}{/green}{white}. Введите {/white}{gray}/help{/gray}{white} для просмотра доступных команд{/white}",
+  "proxy.stopping": "Завершение работы...",
+
+  "player.connected": "{green}{name}{/green} {white}подключился{/white}",
+  "player.connected.protocol": " {gray}[Протокол: {version}]{/gray}",
+  "player.disconnected": "{red}{name}{/red} {white}отключился{/white}",
+  "player.disconnected.side": " {gray}[Сторона: {side}]{/gray}",
+  "player.side.client": "Клиент",
+  "player.side.server": "Сервер",
+
+  "proxy.target_connected": "Подключён к серверу (rtt {green}{rtt}мс{/green}{white}){/white}",
+  "proxy.target_closed": "Сервер для {name} закрыт: {reason}",
+  "proxy.target_failed": "Не удалось подключиться к серверу: {reason}",
+  "proxy.client_closed": "Клиент {name} закрыт: {reason}",
+
+  "debug.login_rewritten": "Логин переписан для {name}",
+  "debug.compression_enabled": "Сжатие включено для {name}",
+  "debug.encryption_enabled": "Шифрование включено для {name}",
+  "debug.packet_filtered": "Отфильтрован пакет {pid} для {name}",
+
+  "error.batch_c2s": "[c2s] ошибка батча: {message}",
+  "error.batch_s2c": "[s2c] ошибка батча: {message}",
+
+  "cmd.help.title": "{purple}Доступные команды:{/purple}",
+  "cmd.help.entry": "  {cyan}/{name}{/cyan} {gray}- {desc}{/gray}",
+  "cmd.help.description": "Показать список команд",
+  "cmd.status.description": "Статус прокси (ОЗУ, аптайм, клиенты)",
+  "cmd.about.description": "Информация о версии прокси",
+  "cmd.unknown": "Неизвестная команда: {gray}{cmd}{/gray}. Введите {gray}/help{/gray} для списка",
+
+  "status.title": "{purple}Статус прокси:{/purple}",
+  "status.uptime": "  Аптайм: {green}{uptime}{/green}",
+  "status.memory_rss": "  Память (RSS): {green}{value} МБ{/green}",
+  "status.memory_heap": "  Куча: {green}{used} МБ{/green} / {total} МБ",
+  "status.clients": "  Активных клиентов: {green}{count}{/green}",
+  "status.target": "  Сервер: {cyan}{host}:{port}{/cyan}",
+  "status.listen": "  Слушает: {cyan}{host}:{port}{/cyan}",
+
+  "about.title": "{purple}Информация о прокси:{/purple}",
+  "about.version": "  Версия: {yellow}{value}{/yellow}",
+  "about.branch": "  Ветка: {green}{value}{/green}",
+  "about.code_name": "  Кодовая версия: {value}",
+  "about.latest_proto": "  Последний протокол: {green}{value}{/green}",
+  "about.supported": "  Поддерживаемые протоколы: {purple}[{list}]{/purple}",
+
+  "cmd.list.description": "Список подключённых игроков",
+  "cmd.kick.description": "Кикнуть игрока по нику",
+  "cmd.kick.usage": "Использование: /kick <ник> [причина]",
+  "cmd.kick.not_found": "Игрок не найден: {gray}{nick}{/gray}",
+  "cmd.kick.no_connection": "Нет активного соединения для: {gray}{nick}{/gray}",
+  "cmd.kick.success": "Кикнут {green}{nick}{/green}: {reason}",
+  "cmd.kick.default_reason": "Кикнут администратором",
+  "cmd.error": "Ошибка в команде {gray}{cmd}{/gray}: {message}",
+
+  "list.empty": "Нет подключённых игроков",
+  "list.title": "Подключённые игроки ({green}{count}{/green}):",
+  "list.entry": "  {green}{nick}{/green} {gray}[{protocol}] {duration}{/gray} {flags}",
+  "list.flag.enc": "{yellow}[шифр]{/yellow}",
+  "list.flag.comp": "{cyan}[сжатие]{/cyan}"
+}

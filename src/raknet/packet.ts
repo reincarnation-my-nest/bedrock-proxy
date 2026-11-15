@@ -1,4 +1,4 @@
-import { Reader, Writer } from './binary.js';
+import { Reader, Writer } from "./binary.js";
 
 export enum Reliability {
     Unreliable = 0,
@@ -11,7 +11,8 @@ export enum Reliability {
     ReliableOrderedWithAckReceipt = 7,
 }
 
-export const isReliable = (r: Reliability) => r === 2 || r === 3 || r === 4 || r === 6 || r === 7;
+export const isReliable = (r: Reliability) =>
+    r === 2 || r === 3 || r === 4 || r === 6 || r === 7;
 export const isSequenced = (r: Reliability) => r === 1 || r === 4;
 export const isOrdered = (r: Reliability) => r === 3 || r === 7;
 export const hasOrderInfo = (r: Reliability) => isOrdered(r) || isSequenced(r);
@@ -45,7 +46,11 @@ export class Frame {
     splitIndex = 0;
     tries = 0;
 
-    get size(): number { return frameHeaderSize(this.reliability, this.split) + this.content.length; }
+    get size(): number {
+        return (
+            frameHeaderSize(this.reliability, this.split) + this.content.length
+        );
+    }
 
     write(w: Writer): void {
         let header = this.reliability << 5;
@@ -72,7 +77,7 @@ export class Frame {
         f.split = (header & SPLIT_FLAG) !== 0;
         f.reliability = (header >> 5) as Reliability;
         const len = (r.u16() + 7) >> 3;
-        if (len === 0) throw new RangeError('Empty frame');
+        if (len === 0) throw new RangeError("Empty frame");
         if (isReliable(f.reliability)) f.messageIndex = r.u24();
         if (isSequenced(f.reliability)) f.sequenceIndex = r.u24();
         if (hasOrderInfo(f.reliability)) {
@@ -83,8 +88,12 @@ export class Frame {
             f.splitCount = r.u32();
             f.splitId = r.u16();
             f.splitIndex = r.u32();
-            if (f.splitCount === 0 || f.splitCount > MAX_SPLIT_COUNT || f.splitIndex >= f.splitCount) {
-                throw new RangeError('Bad split header');
+            if (
+                f.splitCount === 0 ||
+                f.splitCount > MAX_SPLIT_COUNT ||
+                f.splitIndex >= f.splitCount
+            ) {
+                throw new RangeError("Bad split header");
             }
         }
         f.content = r.bytes(len);
@@ -95,6 +104,7 @@ export class Frame {
 /** idk o-original slikenet credits */
 export function chunk(data: Buffer, max: number): Buffer[] {
     const out: Buffer[] = [];
-    for (let off = 0; off < data.length; off += max) out.push(data.subarray(off, Math.min(off + max, data.length)));
+    for (let off = 0; off < data.length; off += max)
+        out.push(data.subarray(off, Math.min(off + max, data.length)));
     return out;
 }

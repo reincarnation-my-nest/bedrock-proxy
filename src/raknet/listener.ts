@@ -1,13 +1,19 @@
-import { EventEmitter } from 'node:events';
-import * as dgram from 'node:dgram';
-import { Conn, MIN_MTU, MAX_MTU } from './conn.js';
-import { Address } from './address.js';
-import { randomGuid } from './binary.js';
-import * as ID from './message-ids.js';
+import { EventEmitter } from "node:events";
+import * as dgram from "node:dgram";
+import { Conn, MIN_MTU, MAX_MTU } from "./conn.js";
+import { Address } from "./address.js";
+import { randomGuid } from "./binary.js";
+import * as ID from "./message-ids.js";
 import {
-    UnconnectedPing, UnconnectedPong, OpenConnectionRequest1, OpenConnectionReply1,
-    OpenConnectionRequest2, OpenConnectionReply2, marshalIncompatibleProtocol, marshalOffline,
-} from './messages.js';
+    UnconnectedPing,
+    UnconnectedPong,
+    OpenConnectionRequest1,
+    OpenConnectionReply1,
+    OpenConnectionRequest2,
+    OpenConnectionReply2,
+    marshalIncompatibleProtocol,
+    marshalOffline,
+} from "./messages.js";
 
 export interface ListenerOptions {
     host?: string;
@@ -17,14 +23,19 @@ export interface ListenerOptions {
 
 export class Listener extends EventEmitter {
     readonly guid = randomGuid();
-    private socket = dgram.createSocket('udp4');
-    private motd: Buffer = Buffer.from('MCPE;Bedrock Proxy;0;1.0.0;0;100;0;Proxy;Survival;1;19132;19133;');
+    private socket = dgram.createSocket("udp4");
+    private motd: Buffer = Buffer.from(
+        "MCPE;Bedrock Proxy;0;1.0.0;0;100;0;Proxy;Survival;1;19132;19133;",
+    );
     private connections = new Map<string, Conn>();
     private readonly host?: string;
     private readonly maxConnections: number;
     private readonly connTimeoutMs?: number;
 
-    constructor(public port: number, opts: ListenerOptions = {}) {
+    constructor(
+        public port: number,
+        opts: ListenerOptions = {},
+    ) {
         super();
         this.host = opts.host;
         this.maxConnections = opts.maxConnections ?? 1000;
@@ -34,11 +45,11 @@ export class Listener extends EventEmitter {
     listen(): Promise<void> {
         return new Promise((resolve, reject) => {
             const onError = (e: Error) => reject(e);
-            this.socket.once('error', onError);
-            this.socket.on('message', (msg, rinfo) => this.handle(msg, rinfo));
+            this.socket.once("error", onError);
+            this.socket.on("message", (msg, rinfo) => this.handle(msg, rinfo));
             this.socket.bind(this.port, this.host, () => {
-                this.socket.off('error', onError);
-                this.socket.on('error', (e) => this.emit('warning', e));
+                this.socket.off("error", onError);
+                this.socket.on("error", (e) => this.emit("warning", e));
                 this.port = this.socket.address().port;
                 resolve();
             });
@@ -46,18 +57,29 @@ export class Listener extends EventEmitter {
     }
 
     close(): void {
-        for (const c of [...this.connections.values()]) c.close('listener closed');
-        try { this.socket.close(); } catch { /* уже закрыт */ }
+        for (const c of [...this.connections.values()])
+            c.close("listener closed");
+        try {
+            this.socket.close();
+        } catch {
+            /* уже закрыт */
+        }
     }
 
     setMOTD(data: Buffer | string): void {
-        this.motd = typeof data === 'string' ? Buffer.from(data) : data;
+        this.motd = typeof data === "string" ? Buffer.from(data) : data;
     }
 
-    get connectionCount(): number { return this.connections.size; }
+    get connectionCount(): number {
+        return this.connections.size;
+    }
 
     private send(buf: Buffer, rinfo: dgram.RemoteInfo): void {
-        try { this.socket.send(buf, rinfo.port, rinfo.address, () => {}); } catch { /* закрыт */ }
+        try {
+            this.socket.send(buf, rinfo.port, rinfo.address, () => {});
+        } catch {
+            /* закрыт */
+        }
     }
 
     private handle(buf: Buffer, rinfo: dgram.RemoteInfo): void {
@@ -85,7 +107,13 @@ export class Listener extends EventEmitter {
                 case ID.ID_OPEN_CONNECTION_REQUEST_1: {
                     const req = OpenConnectionRequest1.unmarshal(buf);
                     if (req.protocol !== ID.RAKNET_PROTOCOL) {
-                        this.send(marshalIncompatibleProtocol(ID.RAKNET_PROTOCOL, this.guid), rinfo);
+                        this.send(
+                            marshalIncompatibleProtocol(
+                                ID.RAKNET_PROTOCOL,
+                                this.guid,
+                            ),
+                            rinfo,
+                        );
                         break;
                     }
                     if (req.mtu < MIN_MTU) break;
@@ -100,20 +128,34 @@ export class Listener extends EventEmitter {
                     break;
             }
         } catch (e) {
-            this.emit('warning', e);
+            this.emit("warning", e);
         }
     }
 
-    private onRequest2(buf: Buffer, rinfo: dgram.RemoteInfo, key: string): void {
+    private onRequest2(
+        buf: Buffer,
+        rinfo: dgram.RemoteInfo,
+        key: string,
+    ): void {
         const req = OpenConnectionRequest2.unmarshal(buf, false);
         if (req.mtu < MIN_MTU) return;
         const mtu = Math.min(req.mtu, MAX_MTU);
 
         const existing = this.connections.get(key);
-        const duplicate = existing !== undefined && !existing.disposed && existing.remoteGuid === req.clientGUID;
+        const duplicate =
+            existing !== undefined &&
+            !existing.disposed &&
+            existing.remoteGuid === req.clientGUID;
 
-        if (!duplicate && !existing && this.connections.size >= this.maxConnections) {
-            this.send(marshalOffline(ID.ID_NO_FREE_INCOMING_CONNECTIONS, this.guid), rinfo);
+        if (
+            !duplicate &&
+            !existing &&
+            this.connections.size >= this.maxConnections
+        ) {
+            this.send(
+                marshalOffline(ID.ID_NO_FREE_INCOMING_CONNECTIONS, this.guid),
+                rinfo,
+            );
             return;
         }
 
@@ -125,14 +167,24 @@ export class Listener extends EventEmitter {
 
         if (duplicate) return;
 
-        existing?.destroy('replaced by new connection');
+        existing?.destroy("replaced by new connection");
 
-        const conn = new Conn(this.socket, { address: rinfo.address, port: rinfo.port }, mtu, {
-            role: 'server', remoteGuid: req.clientGUID, timeoutMs: this.connTimeoutMs,
-        });
+        const conn = new Conn(
+            this.socket,
+            { address: rinfo.address, port: rinfo.port },
+            mtu,
+            {
+                role: "server",
+                remoteGuid: req.clientGUID,
+                timeoutMs: this.connTimeoutMs,
+            },
+        );
         this.connections.set(key, conn);
-        conn.on('warning', (e: unknown) => this.emit('warning', e));
-        conn.once('connected', () => this.emit('connection', conn));
-        conn.once('dispose', () => { if (this.connections.get(key) === conn) this.connections.delete(key); });
+        conn.on("warning", (e: unknown) => this.emit("warning", e));
+        conn.once("connected", () => this.emit("connection", conn));
+        conn.once("dispose", () => {
+            if (this.connections.get(key) === conn)
+                this.connections.delete(key);
+        });
     }
 }

@@ -1,4 +1,4 @@
-import { unwrap24 } from './binary.js';
+import { unwrap24 } from "./binary.js";
 
 export class ReceiveWindow {
     static readonly MAX_SPAN = 8192;
@@ -13,7 +13,8 @@ export class ReceiveWindow {
         const ext = unwrap24(seq24, ref);
         if (ext < this.base) return;
 
-        if (ext - this.base > ReceiveWindow.MAX_SPAN) this.advanceTo(ext - ReceiveWindow.MAX_SPAN);
+        if (ext - this.base > ReceiveWindow.MAX_SPAN)
+            this.advanceTo(ext - ReceiveWindow.MAX_SPAN);
 
         this.missing.delete(ext);
         this.accounted.add(ext);
@@ -32,13 +33,19 @@ export class ReceiveWindow {
         for (const [s, t] of this.missing) if (now - t >= graceMs) out.push(s);
         if (out.length === 0) return out;
         out.sort((a, b) => a - b);
-        for (const s of out) { this.missing.delete(s); this.accounted.add(s); }
+        for (const s of out) {
+            this.missing.delete(s);
+            this.accounted.add(s);
+        }
         this.slide();
         return out.map((s) => s & 0xffffff);
     }
 
     private slide(): void {
-        while (this.accounted.has(this.base)) { this.accounted.delete(this.base); this.base++; }
+        while (this.accounted.has(this.base)) {
+            this.accounted.delete(this.base);
+            this.base++;
+        }
     }
 
     private advanceTo(newBase: number): void {
@@ -46,7 +53,10 @@ export class ReceiveWindow {
             this.accounted.clear();
             this.missing.clear();
         } else {
-            for (let s = this.base; s < newBase; s++) { this.accounted.delete(s); this.missing.delete(s); }
+            for (let s = this.base; s < newBase; s++) {
+                this.accounted.delete(s);
+                this.missing.delete(s);
+            }
         }
         this.base = newBase;
         if (this.highest < newBase - 1) this.highest = newBase - 1;
@@ -63,7 +73,10 @@ export class IndexWindow {
         if (ext < this.base || this.seen.has(ext)) return false;
         if (ext - this.base > IndexWindow.MAX_GAP) return false;
         this.seen.add(ext);
-        while (this.seen.has(this.base)) { this.seen.delete(this.base); this.base++; }
+        while (this.seen.has(this.base)) {
+            this.seen.delete(this.base);
+            this.base++;
+        }
         return true;
     }
 }
@@ -77,11 +90,18 @@ export class OrderedChannel {
         const ext = unwrap24(order24, this.next);
         if (ext < this.next || this.pending.has(ext)) return [];
         if (ext - this.next > OrderedChannel.MAX_GAP) return [];
-        if (ext !== this.next) { this.pending.set(ext, content); return []; }
+        if (ext !== this.next) {
+            this.pending.set(ext, content);
+            return [];
+        }
 
         const out = [content];
         this.next++;
-        for (let p = this.pending.get(this.next); p !== undefined; p = this.pending.get(this.next)) {
+        for (
+            let p = this.pending.get(this.next);
+            p !== undefined;
+            p = this.pending.get(this.next)
+        ) {
             this.pending.delete(this.next);
             out.push(p);
             this.next++;
@@ -107,7 +127,12 @@ export class RttEstimator {
     has = false;
 
     sample(ms: number): void {
-        if (!this.has) { this.srtt = ms; this.rttvar = ms / 2; this.has = true; return; }
+        if (!this.has) {
+            this.srtt = ms;
+            this.rttvar = ms / 2;
+            this.has = true;
+            return;
+        }
         this.rttvar = 0.75 * this.rttvar + 0.25 * Math.abs(this.srtt - ms);
         this.srtt = 0.875 * this.srtt + 0.125 * ms;
     }
@@ -126,7 +151,12 @@ export class Congestion {
     private lastCut = 0;
 
     onAck(): void {
-        this.cwnd = Math.min(Congestion.MAX, this.cwnd < this.ssthresh ? this.cwnd + 1 : this.cwnd + 1 / this.cwnd);
+        this.cwnd = Math.min(
+            Congestion.MAX,
+            this.cwnd < this.ssthresh
+                ? this.cwnd + 1
+                : this.cwnd + 1 / this.cwnd,
+        );
     }
 
     onLoss(now: number, rttMs: number): void {

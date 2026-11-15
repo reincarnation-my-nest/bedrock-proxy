@@ -1,0 +1,63 @@
+{
+  "proxy.starting": "Starting {yellow}proxy{/yellow}{white}...{/white}",
+  "proxy.listening": "Proxy listening on {cyan}{address}{/cyan}",
+  "proxy.started": "Proxy started in {green}{time}{/green}{white}. Type {/white}{gray}/help{/gray} {white}for available commands{/white}",
+  "proxy.stopping": "Shutting down...",
+
+  "player.connected": "{green}{name}{/green} {white}connected{/white}",
+  "player.connected.protocol": " {gray}[Protocol: {version}]{/gray}",
+  "player.disconnected": "{red}{name}{/red} {white}disconnected{/white}",
+  "player.disconnected.side": " {gray}[Side: {side}]{/gray}",
+  "player.side.client": "Client",
+  "player.side.server": "Server",
+
+  "proxy.target_connected": "Connected to target (rtt {green}{rtt}ms{/green}{white}){/white}",
+  "proxy.target_closed": "Target for {name} closed: {reason}",
+  "proxy.target_failed": "Failed to connect to target: {reason}",
+  "proxy.client_closed": "Client {name} closed: {reason}",
+
+  "debug.login_rewritten": "Login rewritten for {name}",
+  "debug.compression_enabled": "Compression enabled for {name}",
+  "debug.encryption_enabled": "Encryption enabled for {name}",
+  "debug.packet_filtered": "Filtered packet {pid} for {name}",
+
+  "error.batch_c2s": "[c2s] batch error: {message}",
+  "error.batch_s2c": "[s2c] batch error: {message}",
+
+  "cmd.help.title": "{purple}Available commands:{/purple}",
+  "cmd.help.entry": "  {cyan}/{name}{/cyan} {gray}- {desc}{/gray}",
+  "cmd.help.description": "Show available commands",
+  "cmd.status.description": "Show proxy status (RAM, uptime, clients)",
+  "cmd.about.description": "Show proxy version info",
+  "cmd.unknown": "Unknown command: {gray}{cmd}{/gray}. Type {gray}/help{/gray} for list",
+
+  "status.title": "{purple}Proxy status:{/purple}",
+  "status.uptime": "  Uptime: {green}{uptime}{/green}",
+  "status.memory_rss": "  Memory (RSS): {green}{value} MB{/green}",
+  "status.memory_heap": "  Heap used: {green}{used} MB{/green} / {total} MB",
+  "status.clients": "  Active clients: {green}{count}{/green}",
+  "status.target": "  Target: {cyan}{host}:{port}{/cyan}",
+  "status.listen": "  Listening: {cyan}{host}:{port}{/cyan}",
+
+  "about.title": "{purple}Proxy info:{/purple}",
+  "about.version": "  Version: {yellow}{value}{/yellow}",
+  "about.branch": "  Branch: {green}{value}{/green}",
+  "about.code_name": "  Code name: {value}",
+  "about.latest_proto": "  Latest protocol: {green}{value}{/green}",
+  "about.supported": "  Supported protocols: {purple}[{list}]{/purple}",
+
+  "cmd.list.description": "List connected players",
+  "cmd.kick.description": "Kick a player by nickname",
+  "cmd.kick.usage": "Usage: /kick <nickname> [reason]",
+  "cmd.kick.not_found": "Player not found: {gray}{nick}{/gray}",
+  "cmd.kick.no_connection": "No active connection for: {gray}{nick}{/gray}",
+  "cmd.kick.success": "Kicked {green}{nick}{/green}: {reason}",
+  "cmd.kick.default_reason": "Kicked by admin",
+  "cmd.error": "Error in command {gray}{cmd}{/gray}: {message}",
+
+  "list.empty": "No players connected",
+  "list.title": "Connected players ({green}{count}{/green}):",
+  "list.entry": "  {green}{nick}{/green} {gray}[{protocol}] {duration}{/gray} {flags}",
+  "list.flag.enc": "{yellow}[enc]{/yellow}",
+  "list.flag.comp": "{cyan}[comp]{/cyan}"
+}

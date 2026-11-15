@@ -1,5 +1,4 @@
 import { randomUUID, generateKeyPairSync, sign, type KeyObject } from 'node:crypto';
-import { ProtocolVersions } from './versions.js';
 
 export function generateLoginKeyPair(): { privateKey: KeyObject; publicKeyDer: Buffer } {
     const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'secp384r1' });
@@ -33,12 +32,13 @@ export function decodeJwtClaims<T = unknown>(jwt: string): T {
 export interface RewriteLoginResult {
     newAuthInfoJson: string;
     newClientDataJwt: string;
+    nick: string;
 }
 
 export function rewriteLogin(
-    protocolVersion: number,
     authInfoJson: string,
     clientDataJwt: string,
+    modifiedClientDataClaims: Record<string, unknown>,
     privateKey: KeyObject,
     publicKeyDer: Buffer,
 ): RewriteLoginResult {
@@ -51,32 +51,21 @@ export function rewriteLogin(
 
     const pubKeyB64 = publicKeyDer.toString('base64');
 
-    const clientClaims = decodeJwtClaims<Record<string, unknown>>(clientDataJwt);
-
-    if (protocolVersion <= ProtocolVersions.Protocol1_26_10) {
-        if (typeof clientClaims.FilterProfanity !== 'boolean') {
-            clientClaims.FilterProfanity = false;
-        }
-        if (typeof clientClaims.PartyId !== 'string') {
-            clientClaims.PartyId = '';
-        }
-        if (typeof clientClaims.IsPartyLeader !== 'boolean') {
-            clientClaims.IsPartyLeader = false;
-        }
-    }
-
-    const newClientDataJwt = signJwt(clientClaims, publicKeyDer, privateKey);
+    const newClientDataJwt = signJwt(modifiedClientDataClaims, publicKeyDer, privateKey);
 
     if (typeof authInfo.Token === 'string' && authInfo.Token.trim().length > 0) {
         const tokenClaims = decodeJwtClaims<Record<string, unknown>>(authInfo.Token);
         const now = Math.floor(Date.now() / 1000);
-
         const realUuid =
             typeof tokenClaims.leguuid === 'string' && tokenClaims.leguuid.length > 0
                 ? tokenClaims.leguuid
                 : typeof tokenClaims.identity === 'string' && tokenClaims.identity.length > 0
                     ? tokenClaims.identity
                     : randomUUID();
+
+        const nick = typeof tokenClaims.xname === 'string' && tokenClaims.xname.length > 0
+                    ? tokenClaims.xname
+                    : 'Player';
 
         const newTokenClaims = {
             aud: typeof tokenClaims.aud === 'string' && tokenClaims.aud.length > 0
@@ -91,11 +80,10 @@ export function rewriteLogin(
             nbf: now - 60,
             sub: typeof tokenClaims.sub === 'string' ? tokenClaims.sub : '',
             xid: typeof tokenClaims.xid === 'string' ? tokenClaims.xid : '',
-            xname: typeof tokenClaims.xname === 'string' ? tokenClaims.xname : 'Player',
+            xname: nick,
         };
 
         const newToken = signJwt(newTokenClaims, publicKeyDer, privateKey);
-
         const newAuthInfo = {
             Certificate: JSON.stringify({ chain: [''] }),
             AuthenticationType: 2,
@@ -105,9 +93,9 @@ export function rewriteLogin(
         return {
             newAuthInfoJson: JSON.stringify(newAuthInfo),
             newClientDataJwt,
+            nick
         };
     }
-
 
     let chain: string[] | undefined = authInfo.chain;
     const isWrappedInCertificate = !chain && typeof authInfo.Certificate === 'string';
@@ -123,6 +111,9 @@ export function rewriteLogin(
     const lastToken = validChain[validChain.length - 1];
     const identityClaims = decodeJwtClaims<Record<string, unknown>>(lastToken);
     const extraData = (identityClaims.extraData ?? {}) as Record<string, unknown>;
+    const nick = typeof extraData.displayName === 'string' && extraData.displayName.length > 0
+            ? extraData.displayName
+            : 'Unknown';
 
     const newIdentityClaims = {
         ...identityClaims,
@@ -130,6 +121,7 @@ export function rewriteLogin(
         cpk: pubKeyB64,
         extraData: { ...extraData, cpk: undefined },
     };
+
     const newIdentityToken = signJwt(newIdentityClaims, publicKeyDer, privateKey);
     const newChain = [...validChain.slice(0, -1), newIdentityToken];
 
@@ -140,5 +132,6 @@ export function rewriteLogin(
     return {
         newAuthInfoJson: JSON.stringify(newAuthInfo),
         newClientDataJwt,
+        nick
     };
 }
