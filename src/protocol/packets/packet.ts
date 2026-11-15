@@ -3,8 +3,8 @@ import type { BinaryReader, BinaryWriter } from '../binary.js';
 export interface Packet {
     readonly pid: number;
     readonly header?: number;
-    read(r: BinaryReader): void;
-    write(w: BinaryWriter): void;
+    read(r: BinaryReader, protocol: number): void;
+    write(w: BinaryWriter, protocol: number): void;
 }
 
 export type PacketCtor<T extends Packet = Packet> = new () => T;
@@ -16,6 +16,6 @@ export class RawPacket implements Packet {
         public readonly header: number = pid,
     ) {}
 
-    read(r: BinaryReader): void { this.payload = r.bytes(r.remaining); }
-    write(w: BinaryWriter): void { w.bytes(this.payload); }
+    read(r: BinaryReader, protocol: number): void { this.payload = r.bytes(r.remaining); }
+    write(w: BinaryWriter, protocol: number): void { w.bytes(this.payload); }
 }

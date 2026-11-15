@@ -6,8 +6,8 @@ import { registerPacket } from './registry.js';
 export class ClientToServerHandshakePacket implements Packet {
     readonly pid = PacketIds.ClientToServerHandshake;
 
-    read(_r: BinaryReader): void { /* nothing to do */ }
-    write(_w: BinaryWriter): void { /* nothing to do */ }
+    read(_r: BinaryReader, protocol: number): void { /* nothing to do */ }
+    write(_w: BinaryWriter, protocol: number): void { /* nothing to do */ }
 }
 
 registerPacket(PacketIds.ClientToServerHandshake, ClientToServerHandshakePacket);

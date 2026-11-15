@@ -1,4 +1,5 @@
 import { randomUUID, generateKeyPairSync, sign, type KeyObject } from 'node:crypto';
+import { ProtocolVersions } from './versions.js';
 
 export function generateLoginKeyPair(): { privateKey: KeyObject; publicKeyDer: Buffer } {
     const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'secp384r1' });
@@ -35,6 +36,7 @@ export interface RewriteLoginResult {
 }
 
 export function rewriteLogin(
+    protocolVersion: number,
     authInfoJson: string,
     clientDataJwt: string,
     privateKey: KeyObject,
@@ -50,6 +52,19 @@ export function rewriteLogin(
     const pubKeyB64 = publicKeyDer.toString('base64');
 
     const clientClaims = decodeJwtClaims<Record<string, unknown>>(clientDataJwt);
+
+    if (protocolVersion === ProtocolVersions.Protocol1_26_10) {
+        if (typeof clientClaims.FilterProfanity !== 'boolean') {
+            clientClaims.FilterProfanity = false;
+        }
+        if (typeof clientClaims.PartyId !== 'string') {
+            clientClaims.PartyId = '';
+        }
+        if (typeof clientClaims.IsPartyLeader !== 'boolean') {
+            clientClaims.IsPartyLeader = false;
+        }
+    }
+
     const newClientDataJwt = signJwt(clientClaims, publicKeyDer, privateKey);
 
     if (typeof authInfo.Token === 'string' && authInfo.Token.trim().length > 0) {

@@ -11,12 +11,14 @@ import {
     ClientToServerHandshakePacket,
     LoginPacket,
     type Packet,
+    RequestNetworkSettingsPacket,
 } from './protocol/packets/index.js';
 import { EncryptionSession } from './protocol/encryption.js';
 import {
     generateLoginKeyPair,
     rewriteLogin,
 } from './protocol/login-signer.js';
+import { ProtocolVersions } from './protocol/versions.js';
 
 const FE_PREFIX = Buffer.from([0xfe]);
 
@@ -28,8 +30,10 @@ export function bridge(client: Conn, server: Conn): void {
     const loginKey = generateLoginKeyPair();
     let loginRewritten = false;
 
+    let protocol = 975;
+
     const sendToServer = (packets: Packet[], state: CompressionState): void => {
-        let buf = encodeBatch(packets, state);
+        let buf = encodeBatch(packets, state, ProtocolVersions.Latest);
         if (encryption.active) {
             const encrypted = encryption.encryptBatch(buf.subarray(1));
             buf = Buffer.concat([FE_PREFIX, encrypted]);
@@ -50,17 +54,23 @@ export function bridge(client: Conn, server: Conn): void {
         }
         try {
             const before = c2s;
-            const { packets, newState } = decodeBatch(raw, before);
+            const { packets, newState } = decodeBatch(raw, before, protocol);
 
             if (!loginRewritten) {
                 for (const p of packets) {
+                    if (p instanceof RequestNetworkSettingsPacket) {
+                        protocol = p.protocolVersion;
+                        p.protocolVersion = ProtocolVersions.Latest;
+                    }
                     if (p instanceof LoginPacket) {
                         const { newAuthInfoJson, newClientDataJwt } = rewriteLogin(
+                            p.protocolVersion,
                             p.authInfoJson,
                             p.clientDataJwt,
                             loginKey.privateKey,
                             loginKey.publicKeyDer,
                         );
+                        p.protocolVersion = ProtocolVersions.Latest;
                         p.authInfoJson = newAuthInfoJson;
                         p.clientDataJwt = newClientDataJwt;
                         loginRewritten = true;
@@ -86,7 +96,7 @@ export function bridge(client: Conn, server: Conn): void {
         try {
             const before = s2c;
             const data = receiveFromServer(raw);
-            const { packets, newState } = decodeBatch(data, before);
+            const { packets, newState } = decodeBatch(data, before, ProtocolVersions.Latest);
 
             const forClient: Packet[] = [];
             for (const p of packets) {
@@ -100,7 +110,7 @@ export function bridge(client: Conn, server: Conn): void {
             }
 
             if (forClient.length > 0) {
-                client.write(encodeBatch(forClient, before));
+                client.write(encodeBatch(forClient, before, protocol));
             }
             s2c = newState;
         } catch (e) {

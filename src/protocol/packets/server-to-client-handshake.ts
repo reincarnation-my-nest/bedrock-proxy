@@ -7,8 +7,8 @@ export class ServerToClientHandshakePacket implements Packet {
     readonly pid = PacketIds.ServerToClientHandshake;
     jwt = '';
 
-    read(r: BinaryReader): void { this.jwt = r.string(); }
-    write(w: BinaryWriter): void { w.string(this.jwt); }
+    read(r: BinaryReader, protocol: number): void { this.jwt = r.string(); }
+    write(w: BinaryWriter, protocol: number): void { w.string(this.jwt); }
 }
 
 registerPacket(PacketIds.ServerToClientHandshake, ServerToClientHandshakePacket);

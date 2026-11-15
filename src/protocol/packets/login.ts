@@ -9,7 +9,7 @@ export class LoginPacket implements Packet {
     authInfoJson = '';
     clientDataJwt = '';
 
-    read(r: BinaryReader): void {
+    read(r: BinaryReader, protocol: number): void {
         this.protocolVersion = r.i32be();
 
         const payloadLen = r.varUInt();
@@ -22,7 +22,7 @@ export class LoginPacket implements Packet {
         this.clientDataJwt = inner.bytes(clientLen).toString('utf8');
     }
 
-    write(w: BinaryWriter): void {
+    write(w: BinaryWriter, protocol: number): void {
         w.i32be(this.protocolVersion);
 
         const authBuf = Buffer.from(this.authInfoJson, 'utf8');

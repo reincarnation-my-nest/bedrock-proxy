@@ -17,7 +17,7 @@ export class NetworkSettingsPacket implements Packet {
     clientThrottleThreshold = 0;
     clientThrottleScalar = 0;
 
-    read(r: BinaryReader): void {
+    read(r: BinaryReader, protocol: number): void {
         this.compressionThreshold = r.u16le();
         this.compressionAlgorithm = r.u16le() as CompressionAlgorithm;
         this.clientThrottleEnabled = r.bool();
@@ -25,7 +25,7 @@ export class NetworkSettingsPacket implements Packet {
         this.clientThrottleScalar = r.f32le();
     }
 
-    write(w: BinaryWriter): void {
+    write(w: BinaryWriter, protocol: number): void {
         w.u16le(this.compressionThreshold);
         w.u16le(this.compressionAlgorithm);
         w.bool(this.clientThrottleEnabled);

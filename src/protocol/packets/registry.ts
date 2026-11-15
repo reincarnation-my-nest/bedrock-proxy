@@ -16,7 +16,7 @@ export function isKnownPacket(pid: number): boolean {
     return pool.has(pid);
 }
 
-export function readFrame(r: BinaryReader): Packet {
+export function readFrame(r: BinaryReader, protocol: number): Packet {
     const len = r.varUInt();
     if (len > MAX_PACKET_LEN) throw new RangeError(`Packet too large: ${len}`);
     const body = r.bytes(len);
@@ -30,14 +30,14 @@ export function readFrame(r: BinaryReader): Packet {
         return new RawPacket(pid, inner.bytes(inner.remaining), header);
     }
     const p = new Ctor();
-    p.read(inner);
+    p.read(inner, protocol);
     return p;
 }
 
-export function writeFrame(w: BinaryWriter, p: Packet): void {
+export function writeFrame(w: BinaryWriter, p: Packet, protocol: number): void {
     const inner = new BinaryWriter(64);
     inner.varUInt(p.header ?? p.pid);
-    p.write(inner);
+    p.write(inner, protocol);
 
     const body = inner.toBuffer();
     w.varUInt(body.length);

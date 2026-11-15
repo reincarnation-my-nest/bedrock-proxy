@@ -46,7 +46,7 @@ export interface DecodedBatch {
     newState: CompressionState;
 }
 
-export function decodeBatch(data: Buffer, state: CompressionState): DecodedBatch {
+export function decodeBatch(data: Buffer, state: CompressionState, protocol: number): DecodedBatch {
     let payload: Buffer;
 
     if (!state.enabled) {
@@ -59,7 +59,7 @@ export function decodeBatch(data: Buffer, state: CompressionState): DecodedBatch
 
     const r = new BinaryReader(payload);
     const packets: Packet[] = [];
-    while (!r.eof) packets.push(readFrame(r));
+    while (!r.eof) packets.push(readFrame(r, protocol));
 
     let newState = state;
     for (const p of packets) {
@@ -77,9 +77,9 @@ export function decodeBatch(data: Buffer, state: CompressionState): DecodedBatch
     return { packets, newState };
 }
 
-export function encodeBatch(packets: Packet[], state: CompressionState): Buffer {
+export function encodeBatch(packets: Packet[], state: CompressionState, protocol: number): Buffer {
     const w = new BinaryWriter(256);
-    for (const p of packets) writeFrame(w, p);
+    for (const p of packets) writeFrame(w, p, protocol);
     const raw = w.toBuffer();
 
     if (!state.enabled) {
