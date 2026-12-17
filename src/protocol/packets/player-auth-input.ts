@@ -3,8 +3,8 @@ import type { Packet } from './packet.js';
 import { PacketIds } from './ids.js';
 import { registerPacket } from './registry.js';
 import { ProtocolVersions } from '../versions.js';
-import { mapBlockIdToLatest } from '../block-mapper.js';
-import { type ItemInstance, readItemOld, writeItemOld } from '../codec/item-codec.js';
+import { mapBlockId, mapBlockIdToLatest } from '../block-mapper.js';
+import { type ItemInstance, readItemNew, readItemOld, writeItemNew, writeItemOld } from '../codec/item-codec.js';
 
 const FLAG_PERFORM_ITEM_INTERACTION = 1n << 34n;
 
@@ -53,6 +53,8 @@ export class PlayerAuthInputPacket implements Packet {
     rest: Buffer = Buffer.alloc(0);
 
     read(r: BinaryReader, protocol: number): void {
+        const isV1001 = protocol >= ProtocolVersions.Protocol1_26_30;
+
         this.rotX = r.f32le();
         this.rotY = r.f32le();
         this.posX = r.f32le();
@@ -97,11 +99,11 @@ export class PlayerAuthInputPacket implements Packet {
             const blockZ = r.varInt();
             const blockFace = r.varInt();
             const hotbarSlot = r.varInt();
-            const itemInHand = readItemOld(r);
+            const itemInHand = isV1001 ? readItemNew(r) : readItemOld(r);
             const playerPos: [number, number, number] = [r.f32le(), r.f32le(), r.f32le()];
             const clickPos: [number, number, number] = [r.f32le(), r.f32le(), r.f32le()];
             let blockRuntimeId = r.varUInt();
-            const clientInteractPrediction = r.varUInt();
+            const clientInteractPrediction = isV1001 ? r.u8() : r.varUInt();
 
             if (protocol < ProtocolVersions.Latest) {
                 itemInHand.blockRuntimeId = mapBlockIdToLatest(itemInHand.blockRuntimeId, protocol);
@@ -136,6 +138,8 @@ export class PlayerAuthInputPacket implements Packet {
     }
 
     write(w: BinaryWriter, protocol: number): void {
+        const isV1001 = protocol >= ProtocolVersions.Protocol1_26_30;
+
         w.f32le(this.rotX);
         w.f32le(this.rotY);
         w.f32le(this.posX);
@@ -179,15 +183,23 @@ export class PlayerAuthInputPacket implements Packet {
             w.varInt(u.blockZ);
             w.varInt(u.blockFace);
             w.varInt(u.hotbarSlot);
-            writeItemOld(w, u.itemInHand, ProtocolVersions.Latest);
+            if (isV1001) {
+                writeItemNew(w, u.itemInHand, protocol);
+            } else {
+                writeItemOld(w, u.itemInHand, protocol);
+            }
             w.f32le(u.playerPos[0]);
             w.f32le(u.playerPos[1]);
             w.f32le(u.playerPos[2]);
             w.f32le(u.clickPos[0]);
             w.f32le(u.clickPos[1]);
             w.f32le(u.clickPos[2]);
-            w.varUInt(u.blockRuntimeId);
-            w.varUInt(u.clientInteractPrediction);
+            w.varUInt(isV1001 ? u.blockRuntimeId : mapBlockId(u.blockRuntimeId, protocol));
+            if (isV1001) {
+                w.u8(u.clientInteractPrediction);
+            } else {
+                w.varUInt(u.clientInteractPrediction);
+            }
 
             if (protocol >= ProtocolVersions.Protocol1_26_10) {
                 w.u8(u.clientCooldownState);

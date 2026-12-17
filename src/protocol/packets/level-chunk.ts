@@ -37,6 +37,15 @@ export class LevelChunkPacket implements Packet {
 
         const len = r.varUInt();
         this.payload = len > 0 ? r.bytes(len) : Buffer.alloc(0);
+
+        console.log('[LC-DEBUG]', {
+            subChunkCount: this.subChunkCount.toString(16),
+            highestSubChunk: this.highestSubChunkCount,
+            cache: this.cacheEnabled,
+            len: this.payload.length,
+            headHex: this.payload.subarray(0, 24).toString('hex'),
+        });
+
     }
 
     write(w: BinaryWriter, protocol: number): void {
@@ -60,7 +69,7 @@ export class LevelChunkPacket implements Packet {
         let outPayload = this.payload;
         if (
             !this.cacheEnabled &&
-            protocol <= ProtocolVersions.Protocol1_26_10 &&
+            protocol < ProtocolVersions.Latest &&
             this.subChunkCount > 0 &&
             this.subChunkCount < 0xfffffffe &&
             outPayload.length > 0

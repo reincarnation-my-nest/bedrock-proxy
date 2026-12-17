@@ -8,7 +8,7 @@ import { sessionManager } from './core/session.js';
 import { registry, registerAllCommands } from './core/commands/index.js';
 import type { CommandContext } from './core/commands/index.js';
 
-const FALLBACK_MOTD = 'MCPE;Dedicated Server;975;1.26.20;0;10;11899267420725131571;Bedrock level;Survival;1;19132;19133;0;1;1;';
+const FALLBACK_MOTD = 'MCPE;Dedicated Server;1001;1.26.30;0;10;11899267420725131571;Bedrock level;Survival;1;19132;19133;0;1;1;';
 
 function rewriteMotd(raw: string, guid: bigint, port: number): string {
     const p = raw.split(';');

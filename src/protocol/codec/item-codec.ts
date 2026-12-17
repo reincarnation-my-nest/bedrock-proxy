@@ -1,5 +1,6 @@
 import type { BinaryReader, BinaryWriter } from './binary.js';
 import { mapBlockId } from '../block-mapper.js'
+import { ProtocolVersions } from '../versions.js';
 
 export interface ItemInstance {
     networkId: number;
@@ -48,7 +49,7 @@ export function readItemNew(r: BinaryReader): ItemInstance {
     };
 }
 
-export function writeItemNew(w: BinaryWriter, item: ItemInstance): void {
+export function writeItemNew(w: BinaryWriter, item: ItemInstance, protocol: number = ProtocolVersions.Latest): void {
     w.i16le(item.networkId);
     w.u16le(item.count);
     w.varUInt(item.metadataValue);
@@ -59,7 +60,7 @@ export function writeItemNew(w: BinaryWriter, item: ItemInstance): void {
         w.varInt(item.stackNetworkId);
     }
 
-    w.varUInt(item.blockRuntimeId);
+    w.varUInt(mapBlockId(item.blockRuntimeId, protocol));
     w.varUInt(item.extraData.length);
     if (item.extraData.length > 0) {
         w.bytes(item.extraData);

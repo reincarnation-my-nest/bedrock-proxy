@@ -33,7 +33,7 @@ export function bridge(client: Conn, server: Conn, sessions: SessionManager): vo
     const loginKey = generateLoginKeyPair();
 
     let loginRewritten = false;
-    let protocol = 975;
+    let protocol = 1001;
 
     const sendToServer = (packets: Packet[], state: CompressionState): void => {
         let buf = encodeBatch(packets, state, ProtocolVersions.Latest);
@@ -63,10 +63,12 @@ export function bridge(client: Conn, server: Conn, sessions: SessionManager): vo
             if (!loginRewritten) {
                 for (const p of packets) {
                     if (p instanceof RequestNetworkSettingsPacket) {
+                        console.log('[DEBUG-PROTO] Client protocol:', p.protocolVersion, '-> Server target:', ProtocolVersions.Latest);
                         protocol = p.protocolVersion;
                         sessions.updateProtocol(client.remote, protocol);
                         p.protocolVersion = ProtocolVersions.Latest;
                     }
+
 
                     if (p instanceof LoginPacket) {
                         const adapter = adapterRegistry.get(protocol);
@@ -100,6 +102,7 @@ export function bridge(client: Conn, server: Conn, sessions: SessionManager): vo
             const forServer = adapter.filterC2S(packets);
 
             if (forServer.length > 0) {
+                console.log('[C2S -> 1001]', forServer.map((p) => `${p.constructor.name}(0x${p.pid.toString(16)})`).join(', '));
                 sendToServer(forServer, before);
             }
 
@@ -128,6 +131,13 @@ export function bridge(client: Conn, server: Conn, sessions: SessionManager): vo
             const forClient: Packet[] = [];
 
             for (const p of filtered) {
+                if (p.pid === 0x05 && 'payload' in p) {
+                    const buf = (p as { payload: Buffer }).payload;
+                    console.log('[SERVER KICK 0x05 HEX]:', buf.toString('hex'));
+                    console.log('[SERVER KICK 0x05 STR]:', buf.toString('utf8'));
+                }
+
+
                 if (p instanceof ServerToClientHandshakePacket && !encryption.active) {
                     encryption.onHandshake(p.jwt, loginKey.privateKey);
                     sessions.markEncryption(client.remote);
@@ -142,6 +152,7 @@ export function bridge(client: Conn, server: Conn, sessions: SessionManager): vo
             const transformed = adapter.transformS2C(forClient);
 
             if (transformed.length > 0) {
+                console.log('[S2C -> 975]', transformed.map((p) => `${p.constructor.name}(0x${p.pid.toString(16)})`).join(', '));
                 client.write(encodeBatch(transformed, before, protocol));
             }
 

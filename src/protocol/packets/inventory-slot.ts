@@ -70,12 +70,12 @@ export class InventorySlotPacket implements Packet {
 
             if (this.storageItem !== null) {
                 w.bool(true);
-                writeItemNew(w, this.storageItem);
+                writeItemNew(w, this.storageItem, protocol);
             } else {
                 w.bool(false);
             }
 
-            writeItemNew(w, this.item);
+            writeItemNew(w, this.item, protocol);
         } else {
             writeFullContainerName(w, this.containerNameData ?? { containerId: 0, dynamicId: null });
             writeItemOld(w, this.storageItem ?? { ...AIR_ITEM }, protocol);

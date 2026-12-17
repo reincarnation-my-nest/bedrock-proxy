@@ -3,6 +3,7 @@ export const PacketIds = {
     ServerToClientHandshake: 0x03,
     ClientToServerHandshake: 0x04,
     MobEquipment:            0x1f,
+    MobArmorEquipment:       0x20,
     InventorySlot:           0x32,
     NetworkSettings:         0x8f,
     RequestNetworkSettings:  0xc1,
@@ -19,4 +20,10 @@ export const PacketIds = {
     MovementPredictionSync:  0x13c,
     SetPlayerGameType:       0x3e,
     UpdatePlayerGameType:    0x97,
+    SubChunkRequest:         0xaf,
+    BossEvent: 0x4a,
+    SubChunk: 0xae,
+    InventoryContent: 0x31,
+    ClientCacheStatus: 0x81,
+    ClientCacheBlobStatus:   0x87,
 } as const;

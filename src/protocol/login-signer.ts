@@ -55,6 +55,7 @@ export function rewriteLogin(
 
     if (typeof authInfo.Token === 'string' && authInfo.Token.trim().length > 0) {
         const tokenClaims = decodeJwtClaims<Record<string, unknown>>(authInfo.Token);
+
         const now = Math.floor(Date.now() / 1000);
         const realUuid =
             typeof tokenClaims.leguuid === 'string' && tokenClaims.leguuid.length > 0
@@ -66,6 +67,7 @@ export function rewriteLogin(
         const nick = typeof tokenClaims.xname === 'string' && tokenClaims.xname.length > 0
                     ? tokenClaims.xname
                     : 'Player';
+
 
         const newTokenClaims = {
             aud: typeof tokenClaims.aud === 'string' && tokenClaims.aud.length > 0

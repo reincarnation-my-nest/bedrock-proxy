@@ -7,6 +7,8 @@ export * from './server-to-client-handshake.js';
 export * from './client-to-server-handshake.js';
 export * from "./login.js";
 export * from './mob-equipment.js';
+export * from './mob-armor-equipment.js'
+export * from './client-cache-blob-status.js'
 export * from './inventory-slot.js';
 export * from './level-chunk.js';
 export * from './update-block.js';
@@ -21,3 +23,8 @@ export * from './start-game.js';
 //export * from './movement-prediction-sync.tsbackk';
 export * from './set-player-game-type.js';
 export * from './update-player-game-type.js';
+export * from './sub-chunk-request.js';
+export * from './boss-event.js';
+export * from "./inventory-content.js";
+//export * from './sub-chunk.js';
+//export * from './client-cache-status.js';

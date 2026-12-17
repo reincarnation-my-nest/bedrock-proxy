@@ -39,7 +39,7 @@ export class MobEquipmentPacket implements Packet {
     write(w: BinaryWriter, protocol: number): void {
         w.varUInt64(this.runtimeEntityId);
         if (protocol > ProtocolVersions.Protocol1_26_10) {
-            writeItemNew(w, this.item);
+            writeItemNew(w, this.item, protocol);
         } else {
             writeItemOld(w, this.item, protocol);
         }
