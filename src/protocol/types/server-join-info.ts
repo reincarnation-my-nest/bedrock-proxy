@@ -42,9 +42,20 @@ function readGatheringJoinInfo(r: BinaryReader): GatheringJoinInfo {
     };
 }
 
-function writeGatheringJoinInfo(w: BinaryWriter, info: GatheringJoinInfo): void {
+function writeGatheringJoinInfo(w: BinaryWriter, info: GatheringJoinInfo, protocol: number): void {
+    const isV2168 = protocol >= ProtocolVersions.Protocol1_26_40;
     w.bytes(info.experienceId);
     w.string(info.experienceName);
+
+    if (!isV2168) {
+        w.bytes(info.experienceWorldId ?? Buffer.alloc(16));
+        w.string(info.experienceWorldName ?? '');
+        w.string(info.creatorId);
+        w.bytes(info.targetId ?? Buffer.alloc(16));
+        w.string(info.scenarioId ?? '');
+        w.string(info.serverId ?? '');
+        return;
+    }
 
     if (info.experienceWorldId) {
         w.bool(true);
@@ -142,7 +153,7 @@ export function writeServerJoinInformation(
         w.bool(false);
     }
 
-    if (protocol >= ProtocolVersions.Protocol1_26_30 {
+    if (protocol >= ProtocolVersions.Protocol1_26_30) {
         if (info.presenceInfo) {
             w.bool(true);
             if (info.presenceInfo.experienceName !== null) {

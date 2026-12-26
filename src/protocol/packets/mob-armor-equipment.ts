@@ -22,17 +22,17 @@ export class MobArmorEquipmentPacket implements Packet {
     body: ItemInstance = { ...AIR_ITEM };
 
     read(r: BinaryReader, protocol: number): void {
-        const useNew = protocol >= ProtocolVersions.Latest;
+        const useNew = protocol >= ProtocolVersions.Protocol1_26_30;
         this.runtimeEntityId = r.varUInt64();
-        this.helmet = useNew ? readItemNew(r) : readItemOld(r);
-        this.chestplate = useNew ? readItemNew(r) : readItemOld(r);
-        this.leggings = useNew ? readItemNew(r) : readItemOld(r);
-        this.boots = useNew ? readItemNew(r) : readItemOld(r);
-        this.body = useNew ? readItemNew(r) : readItemOld(r);
+        this.helmet = useNew ? readItemNew(r, protocol) : readItemOld(r);
+        this.chestplate = useNew ? readItemNew(r, protocol) : readItemOld(r);
+        this.leggings = useNew ? readItemNew(r, protocol) : readItemOld(r);
+        this.boots = useNew ? readItemNew(r, protocol) : readItemOld(r);
+        this.body = useNew ? readItemNew(r, protocol) : readItemOld(r);
     }
 
     write(w: BinaryWriter, protocol: number): void {
-        const useNew = protocol >= ProtocolVersions.Latest;
+        const useNew = protocol >= ProtocolVersions.Protocol1_26_30;
         w.varUInt64(this.runtimeEntityId);
         if (useNew) {
             writeItemNew(w, this.helmet, protocol);

@@ -21,9 +21,12 @@ function tryLoadHashMap(filePath: string): Map<number, number> | null {
 
 const BLOCK_MAPS = new Map<number, Uint32Array>();
 for (const [proto, file] of [
-    [ProtocolVersions.Protocol1_26_20, 'data/block_map_1001_to_975.bin'],
-    [ProtocolVersions.Protocol1_26_10, 'data/block_map_1001_to_944.bin'],
-    [ProtocolVersions.Protocol1_26_0, 'data/block_map_1001_to_924.bin'],
+    [ProtocolVersions.Protocol1_26_50, 'data/block_map_2225_to_2193.bin'],
+    [ProtocolVersions.Protocol1_26_40, 'data/block_map_2225_to_2168.bin'],
+    [ProtocolVersions.Protocol1_26_30, 'data/block_map_2225_to_1001.bin'],
+    [ProtocolVersions.Protocol1_26_20, 'data/block_map_2225_to_975.bin'],
+    [ProtocolVersions.Protocol1_26_10, 'data/block_map_2225_to_944.bin'],
+    [ProtocolVersions.Protocol1_26_0, 'data/block_map_2225_to_924.bin'],
 ] as const) {
     const m = tryLoadIdMap(file);
     if (m) BLOCK_MAPS.set(proto, m);
@@ -31,9 +34,12 @@ for (const [proto, file] of [
 
 const BLOCK_HASH_MAPS = new Map<number, Map<number, number>>();
 for (const [proto, file] of [
-    [ProtocolVersions.Protocol1_26_20, 'data/block_hash_map_1001_to_975.bin'],
-    [ProtocolVersions.Protocol1_26_10, 'data/block_hash_map_1001_to_944.bin'],
-    [ProtocolVersions.Protocol1_26_0, 'data/block_hash_map_1001_to_924.bin'],
+    [ProtocolVersions.Protocol1_26_50, 'data/block_hash_map_2225_to_2193.bin'],
+    [ProtocolVersions.Protocol1_26_40, 'data/block_hash_map_2225_to_2168.bin'],
+    [ProtocolVersions.Protocol1_26_30, 'data/block_hash_map_2225_to_1001.bin'],
+    [ProtocolVersions.Protocol1_26_20, 'data/block_hash_map_2225_to_975.bin'],
+    [ProtocolVersions.Protocol1_26_10, 'data/block_hash_map_2225_to_944.bin'],
+    [ProtocolVersions.Protocol1_26_0, 'data/block_hash_map_2225_to_924.bin'],
 ] as const) {
     const m = tryLoadHashMap(file);
     if (m) BLOCK_HASH_MAPS.set(proto, m);

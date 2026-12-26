@@ -22,7 +22,7 @@ export class StartGamePacket implements Packet {
     entityUniqueId = 0n;
     entityRuntimeId = 0n;
     playerGameMode = 0;
-    playerPosition: [number, number, number] =;
+    playerPosition: [number, number, number] = [0, 0, 0];
     pitch = 0;
     yaw = 0;
 

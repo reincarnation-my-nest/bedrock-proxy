@@ -47,8 +47,8 @@ export class InventorySlotPacket implements Packet {
 
         if (protocol > ProtocolVersions.Protocol1_26_10) {
             this.containerNameData = r.bool() ? readFullContainerName(r) : null;
-            this.storageItem = r.bool() ? readItemNew(r) : null;
-            this.item = readItemNew(r);
+            this.storageItem = r.bool() ? readItemNew(r, protocol) : null;
+            this.item = readItemNew(r, protocol);
         } else {
             this.containerNameData = readFullContainerName(r);
             this.storageItem = readItemOld(r);

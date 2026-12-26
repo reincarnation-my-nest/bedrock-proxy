@@ -1,6 +1,8 @@
 import type { Packet } from '../packets/packet.js';
 import type { ProtocolAdapter } from './adapter.js';
 import { ProtocolVersions } from '../versions.js';
+import { UpdatePlayerGameTypePacket } from '../packets/update-player-game-type.js';
+import { SetPlayerGameTypePacket } from '../packets/set-player-game-type.js';
 
 export class LatestAdapter implements ProtocolAdapter {
     readonly supportedProtocols = [ProtocolVersions.Latest];
@@ -14,7 +16,16 @@ export class LatestAdapter implements ProtocolAdapter {
     }
 
     transformS2C(packets: Packet[]): Packet[] {
-        return packets;
+        const result: Packet[] = [];
+        for (const p of packets) {
+            result.push(p);
+
+            if (p instanceof UpdatePlayerGameTypePacket) {
+                const targetGamemode = p.gamemode === 5 ? 0 : p.gamemode;
+                result.push(new SetPlayerGameTypePacket(targetGamemode));
+            }
+        }
+        return result;
     }
 
     rewriteClientDataClaims(claims: Record<string, unknown>): Record<string, unknown> {

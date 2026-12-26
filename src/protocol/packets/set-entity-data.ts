@@ -10,13 +10,22 @@ export interface EntityDataEntry {
     value: unknown;
 }
 
-export function readEntityDataMap(r: BinaryReader): EntityDataEntry[] {
+export function readEntityDataMap(r: BinaryReader, protocol: number): EntityDataEntry[] {
+    const isV2168 = protocol >= ProtocolVersions.Protocol1_26_40;
     const count = r.varUInt();
     const list: EntityDataEntry[] = [];
 
     for (let i = 0; i < count; i++) {
         const key = r.varUInt();
         const type = r.varUInt();
+
+        if (isV2168) {
+            const legacyType = r.u8();
+            if (legacyType !== type) {
+                throw new Error(`EntityData type mismatch: ${legacyType} !== ${type} for key ${key}`);
+            }
+        }
+
         let value: unknown;
 
         switch (type) {
@@ -60,11 +69,16 @@ export function readEntityDataMap(r: BinaryReader): EntityDataEntry[] {
     return list;
 }
 
-export function writeEntityDataMap(w: BinaryWriter, list: EntityDataEntry[]): void {
+export function writeEntityDataMap(w: BinaryWriter, list: EntityDataEntry[], protocol: number): void {
+    const isV2168 = protocol >= ProtocolVersions.Protocol1_26_40;
     w.varUInt(list.length);
+
     for (const entry of list) {
         w.varUInt(entry.key);
         w.varUInt(entry.type);
+        if (isV2168) {
+            w.u8(entry.type);
+        }
 
         switch (entry.type) {
             case 0:
@@ -109,7 +123,7 @@ export function writeEntityDataMap(w: BinaryWriter, list: EntityDataEntry[]): vo
 function skipCompoundTag(r: BinaryReader): void {
     const rootId = r.u8();
     if (rootId === 0) return;
-    r.string(); // root name
+    r.string();
     skipTagPayload(r, rootId);
 }
 
@@ -149,20 +163,24 @@ export class SetEntityDataPacket implements Packet {
     metadata: EntityDataEntry[] = [];
     tail: Buffer = Buffer.alloc(0);
 
-    read(r: BinaryReader, _protocol: number): void {
+    read(r: BinaryReader, protocol: number): void {
         this.runtimeEntityId = r.varUInt64();
-        this.metadata = readEntityDataMap(r);
+        this.metadata = readEntityDataMap(r, protocol);
         this.tail = r.remaining > 0 ? r.bytes(r.remaining) : Buffer.alloc(0);
     }
 
     write(w: BinaryWriter, protocol: number): void {
         w.varUInt64(this.runtimeEntityId);
 
-        const outMeta = protocol <= ProtocolVersions.Protocol1_26_10
-            ? this.metadata.filter((e) => e.key !== 139 && e.key !== 140)
-            : this.metadata;
+        let outMeta = this.metadata;
+        if (protocol < ProtocolVersions.Protocol1_26_60) {
+            outMeta = outMeta.filter((e) => e.key !== 141);
+        }
+        if (protocol <= ProtocolVersions.Protocol1_26_10) {
+            outMeta = outMeta.filter((e) => e.key !== 139 && e.key !== 140);
+        }
 
-        writeEntityDataMap(w, outMeta);
+        writeEntityDataMap(w, outMeta, protocol);
         if (this.tail.length > 0) {
             w.bytes(this.tail);
         }

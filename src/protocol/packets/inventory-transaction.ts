@@ -29,6 +29,7 @@ interface ItemUseData {
     blockZ: number;
     blockFace: number;
     hotbarSlot: number;
+    hand: number;
     itemInHand: ItemInstance;
     playerPos: [number, number, number];
     clickPos: [number, number, number];
@@ -41,6 +42,7 @@ interface ItemUseOnEntityData {
     runtimeEntityId: bigint;
     actionType: number;
     hotbarSlot: number;
+    hand: number;
     itemInHand: ItemInstance;
     playerPos: [number, number, number];
     clickPos: [number, number, number];
@@ -51,10 +53,11 @@ interface ItemReleaseData {
     hotbarSlot: number;
     itemInHand: ItemInstance;
     headPos: [number, number, number];
+    hand: number;
 }
 
 function readItem(r: BinaryReader, protocol: number): ItemInstance {
-    return protocol >= ProtocolVersions.Protocol1_26_20 ? readItemNew(r) : readItemOld(r);
+    return protocol >= ProtocolVersions.Protocol1_26_20 ? readItemNew(r, protocol) : readItemOld(r);
 }
 
 function writeItem(w: BinaryWriter, item: ItemInstance, protocol: number): void {
@@ -78,13 +81,15 @@ export class InventoryTransactionPacket implements Packet {
 
     read(r: BinaryReader, protocol: number): void {
         const isV1001 = protocol >= ProtocolVersions.Protocol1_26_30;
+        const isV2193 = protocol >= ProtocolVersions.Protocol1_26_50;
+        const isV2225 = protocol >= ProtocolVersions.Protocol1_26_60;
 
         this.legacyRequestId = r.varInt();
         this.legacySlots = [];
         if (isV1001) {
             if (r.bool()) {
                 const count = r.varUInt();
-                for (let i = 0; i < count; i++) {
+                for (let i = 0; i !== count; i++) {
                     const containerId = r.u8();
                     const slotsLen = r.varUInt();
                     const slots = slotsLen > 0 ? r.bytes(slotsLen) : Buffer.alloc(0);
@@ -93,7 +98,7 @@ export class InventoryTransactionPacket implements Packet {
             }
         } else if (this.legacyRequestId !== 0) {
             const count = r.varUInt();
-            for (let i = 0; i < count; i++) {
+            for (let i = 0; i !== count; i++) {
                 const containerId = r.u8();
                 const slotsLen = r.varUInt();
                 const slots = slotsLen > 0 ? r.bytes(slotsLen) : Buffer.alloc(0);
@@ -101,23 +106,26 @@ export class InventoryTransactionPacket implements Packet {
             }
         }
 
-        if (isV1001 && !r.bool()) {
+        if (isV1001 && !isV2193 && !r.bool()) {
             throw new Error('InventoryTransaction v1001: expected transactionType');
         }
         this.transactionType = r.varUInt();
 
-        if (isV1001 && !r.bool()) {
+        if (isV1001 && !isV2193 && !r.bool()) {
             throw new Error('InventoryTransaction v1001: expected actions');
         }
 
         const actionsCount = r.varUInt();
         this.actions = [];
-        for (let i = 0; i < actionsCount; i++) {
+        for (let i = 0; i !== actionsCount; i++) {
             const sourceType = r.varUInt();
             let windowId = 0;
             let sourceFlags = 0;
 
-            if (isV1001) {
+            if (isV2193) {
+                if (r.bool()) windowId = r.i8();
+                if (r.bool()) sourceFlags = r.varUInt();
+            } else if (isV1001) {
                 if (r.bool() && r.bool()) windowId = r.i8();
                 if (r.bool() && r.bool()) sourceFlags = r.varUInt();
             } else {
@@ -156,13 +164,13 @@ export class InventoryTransactionPacket implements Packet {
             const blockZ = r.varInt();
             const blockFace = isV1001 ? r.u8() : r.varInt();
             const hotbarSlot = r.varInt();
+            const hand = isV2193 ? r.u8() : 0;
             const itemInHand = readItem(r, protocol);
             const playerPos: [number, number, number] = [r.f32le(), r.f32le(), r.f32le()];
             const clickPos: [number, number, number] = [r.f32le(), r.f32le(), r.f32le()];
             let blockRuntimeId = r.varUInt();
             const clientInteractPrediction = isV1001 ? r.u8() : r.varUInt();
             const clientCooldownState = protocol >= ProtocolVersions.Protocol1_26_10 ? r.u8() : 0;
-
             if (!isV1001) {
                 if (itemInHand.blockRuntimeId !== 0) {
                     itemInHand.blockRuntimeId = mapBlockIdToLatest(itemInHand.blockRuntimeId, protocol);
@@ -178,6 +186,7 @@ export class InventoryTransactionPacket implements Packet {
                 blockZ,
                 blockFace,
                 hotbarSlot,
+                hand,
                 itemInHand,
                 playerPos,
                 clickPos,
@@ -190,6 +199,7 @@ export class InventoryTransactionPacket implements Packet {
             const runtimeEntityId = r.varUInt64();
             const actionType = isV1001 ? r.varInt() : r.varUInt();
             const hotbarSlot = r.varInt();
+            const hand = isV2225 ? r.u8() : 0;
             const itemInHand = readItem(r, protocol);
             const playerPos: [number, number, number] = [r.f32le(), r.f32le(), r.f32le()];
             const clickPos: [number, number, number] = [r.f32le(), r.f32le(), r.f32le()];
@@ -202,6 +212,7 @@ export class InventoryTransactionPacket implements Packet {
                 runtimeEntityId,
                 actionType,
                 hotbarSlot,
+                hand,
                 itemInHand,
                 playerPos,
                 clickPos,
@@ -212,6 +223,7 @@ export class InventoryTransactionPacket implements Packet {
             const hotbarSlot = r.varInt();
             const itemInHand = readItem(r, protocol);
             const headPos: [number, number, number] = [r.f32le(), r.f32le(), r.f32le()];
+            const hand = isV2225 ? r.u8() : 0;
 
             if (!isV1001 && itemInHand.blockRuntimeId !== 0) {
                 itemInHand.blockRuntimeId = mapBlockIdToLatest(itemInHand.blockRuntimeId, protocol);
@@ -222,6 +234,7 @@ export class InventoryTransactionPacket implements Packet {
                 hotbarSlot,
                 itemInHand,
                 headPos,
+                hand,
             };
             this.rest = Buffer.alloc(0);
         } else {
@@ -231,6 +244,8 @@ export class InventoryTransactionPacket implements Packet {
 
     write(w: BinaryWriter, protocol: number): void {
         const isV1001 = protocol >= ProtocolVersions.Protocol1_26_30;
+        const isV2193 = protocol >= ProtocolVersions.Protocol1_26_50;
+        const isV2225 = protocol >= ProtocolVersions.Protocol1_26_60;
 
         w.varInt(this.legacyRequestId);
         if (isV1001) {
@@ -253,15 +268,28 @@ export class InventoryTransactionPacket implements Packet {
             }
         }
 
-        if (isV1001) w.bool(true);
+        if (isV1001 && !isV2193) w.bool(true);
         w.varUInt(this.transactionType);
 
-        if (isV1001) w.bool(true);
+        if (isV1001 && !isV2193) w.bool(true);
         w.varUInt(this.actions.length);
 
         for (const a of this.actions) {
             w.varUInt(a.sourceType);
-            if (isV1001) {
+            if (isV2193) {
+                if (a.sourceType === 0 || a.sourceType === 99999 || a.sourceType === 100) {
+                    w.bool(true);
+                    w.i8(a.windowId);
+                } else {
+                    w.bool(false);
+                }
+                if (a.sourceType === 2) {
+                    w.bool(true);
+                    w.varUInt(a.sourceFlags);
+                } else {
+                    w.bool(false);
+                }
+            } else if (isV1001) {
                 w.bool(true);
                 if (a.sourceType === 0 || a.sourceType === 99999 || a.sourceType === 100) {
                     w.bool(true);
@@ -306,6 +334,7 @@ export class InventoryTransactionPacket implements Packet {
             else w.varInt(u.blockFace);
 
             w.varInt(u.hotbarSlot);
+            if (isV2193) w.u8(u.hand);
             writeItem(w, u.itemInHand, protocol);
             w.f32le(u.playerPos[0]);
             w.f32le(u.playerPos[1]);
@@ -327,6 +356,7 @@ export class InventoryTransactionPacket implements Packet {
             if (isV1001) w.varInt(u.actionType);
             else w.varUInt(u.actionType);
             w.varInt(u.hotbarSlot);
+            if (isV2225) w.u8(u.hand);
             writeItem(w, u.itemInHand, protocol);
             w.f32le(u.playerPos[0]);
             w.f32le(u.playerPos[1]);
@@ -343,6 +373,7 @@ export class InventoryTransactionPacket implements Packet {
             w.f32le(u.headPos[0]);
             w.f32le(u.headPos[1]);
             w.f32le(u.headPos[2]);
+            if (isV2225) w.u8(u.hand);
         } else if (this.rest.length > 0) {
             w.bytes(this.rest);
         }

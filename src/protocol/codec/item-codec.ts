@@ -7,6 +7,7 @@ export interface ItemInstance {
     count: number;
     metadataValue: number;
     hasNetId: boolean;
+    netIdExtra: number;
     stackNetworkId: number;
     blockRuntimeId: number;
     extraData: Buffer;
@@ -17,20 +18,24 @@ export const AIR_ITEM: ItemInstance = {
     count: 0,
     metadataValue: 0,
     hasNetId: false,
+    netIdExtra: 0,
     stackNetworkId: 0,
     blockRuntimeId: 0,
     extraData: Buffer.alloc(0),
 };
 
-export function readItemNew(r: BinaryReader): ItemInstance {
+export function readItemNew(r: BinaryReader, protocol: number = ProtocolVersions.Latest): ItemInstance {
     const networkId = r.i16le();
     const count = r.u16le();
     const metadataValue = r.varUInt();
     const hasNetId = r.bool();
 
+    let netIdExtra = 0;
     let stackNetworkId = 0;
     if (hasNetId) {
-        r.varUInt();
+        if (protocol < ProtocolVersions.Protocol1_26_40) {
+            netIdExtra = r.varUInt();
+        }
         stackNetworkId = r.varInt();
     }
 
@@ -43,6 +48,7 @@ export function readItemNew(r: BinaryReader): ItemInstance {
         count,
         metadataValue,
         hasNetId,
+        netIdExtra,
         stackNetworkId,
         blockRuntimeId,
         extraData,
@@ -56,16 +62,19 @@ export function writeItemNew(w: BinaryWriter, item: ItemInstance, protocol: numb
     w.bool(item.hasNetId);
 
     if (item.hasNetId) {
-        w.varUInt(0);
+        if (protocol < ProtocolVersions.Protocol1_26_40) {
+            w.varUInt(item.netIdExtra);
+        }
         w.varInt(item.stackNetworkId);
     }
 
-    w.varUInt(mapBlockId(item.blockRuntimeId, protocol));
+    w.varUInt(item.networkId === 0 ? 0 : mapBlockId(item.blockRuntimeId, protocol));
     w.varUInt(item.extraData.length);
     if (item.extraData.length > 0) {
         w.bytes(item.extraData);
     }
 }
+
 
 export function readItemOld(r: BinaryReader): ItemInstance {
     const networkId = r.varInt();

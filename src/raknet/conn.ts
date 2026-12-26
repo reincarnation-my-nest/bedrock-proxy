@@ -41,7 +41,7 @@ export type Role = "server" | "client";
 
 export interface ConnOptions {
     role?: Role;
-    ownsSocket?: boolean; // destroy socket when connection destroyed
+    ownsSocket?: boolean;
     timeoutMs?: number;
     remoteGuid?: bigint;
 }

@@ -11,6 +11,52 @@ function b64url(buf: Buffer | string): string {
     return b.toString('base64url');
 }
 
+export function createSelfTokenFromSdp(
+    offerSdp: string,
+    privateKey: KeyObject,
+    publicKeyDer: Buffer,
+): string | undefined {
+    const idLine = offerSdp.split(/\r?\n/).find((l) => l.startsWith('a=identity:'));
+    if (!idLine) return undefined;
+
+    try {
+        const identity = JSON.parse(Buffer.from(idLine.slice(11), 'base64').toString('utf8')) as {
+            assertion?: string;
+        };
+        if (!identity.assertion) return undefined;
+        const assertion = JSON.parse(identity.assertion) as { token?: string };
+        if (!assertion.token) return undefined;
+
+        const tokenClaims = decodeJwtClaims<Record<string, unknown>>(assertion.token);
+        const pubKeyB64 = publicKeyDer.toString('base64');
+        const now = Math.floor(Date.now() / 1000);
+
+        const newTokenClaims = {
+            aud: typeof tokenClaims.aud === 'string' && tokenClaims.aud.length > 0
+                ? tokenClaims.aud
+                : 'api://auth-minecraft-services/multiplayer',
+            cpk: pubKeyB64,
+            exp: now + 3600,
+            iat: now,
+            iss: 'self',
+            ipt: typeof tokenClaims.ipt === 'string' ? tokenClaims.ipt : 'PlayFab',
+            mid: typeof tokenClaims.mid === 'string' ? tokenClaims.mid : '',
+            tid: typeof tokenClaims.tid === 'string' ? tokenClaims.tid : '20CA2',
+            pfcd: typeof tokenClaims.pfcd === 'number' ? tokenClaims.pfcd : now,
+            ap: typeof tokenClaims.ap === 'number' ? tokenClaims.ap : 15,
+            sub: typeof tokenClaims.sub === 'string' ? tokenClaims.sub : '',
+            xid: typeof tokenClaims.xid === 'string' ? tokenClaims.xid : '',
+            xname: typeof tokenClaims.xname === 'string' && tokenClaims.xname.length > 0
+                ? tokenClaims.xname
+                : 'Player',
+        };
+
+        return signJwt(newTokenClaims, publicKeyDer, privateKey);
+    } catch {
+        return undefined;
+    }
+}
+
 function signJwt(claims: object, publicKeyDer: Buffer, privateKey: KeyObject): string {
     const header = { alg: 'ES384', x5u: publicKeyDer.toString('base64') };
     const headerB64 = b64url(JSON.stringify(header));
@@ -41,6 +87,7 @@ export function rewriteLogin(
     modifiedClientDataClaims: Record<string, unknown>,
     privateKey: KeyObject,
     publicKeyDer: Buffer,
+    preSignedToken?: string,
 ): RewriteLoginResult {
     const authInfo = JSON.parse(authInfoJson) as {
         chain?: string[];
@@ -51,7 +98,21 @@ export function rewriteLogin(
 
     const pubKeyB64 = publicKeyDer.toString('base64');
 
-    const newClientDataJwt = signJwt(modifiedClientDataClaims, publicKeyDer, privateKey);
+    const finalClientClaims: Record<string, unknown> = {
+        ...modifiedClientDataClaims,
+    };
+
+    if (typeof finalClientClaims.ProfileHash !== 'string') {
+        finalClientClaims.ProfileHash = '';
+    }
+    if (typeof finalClientClaims.ClientEditorConnectionIntent !== 'number') {
+        finalClientClaims.ClientEditorConnectionIntent = 0;
+    }
+    if (typeof finalClientClaims.ClientIsEditorCapable !== 'boolean') {
+        finalClientClaims.ClientIsEditorCapable = false;
+    }
+
+    const newClientDataJwt = signJwt(finalClientClaims, publicKeyDer, privateKey);
 
     if (typeof authInfo.Token === 'string' && authInfo.Token.trim().length > 0) {
         const tokenClaims = decodeJwtClaims<Record<string, unknown>>(authInfo.Token);
@@ -68,7 +129,6 @@ export function rewriteLogin(
                     ? tokenClaims.xname
                     : 'Player';
 
-
         const newTokenClaims = {
             aud: typeof tokenClaims.aud === 'string' && tokenClaims.aud.length > 0
                 ? tokenClaims.aud
@@ -77,17 +137,18 @@ export function rewriteLogin(
             exp: now + 3600,
             iat: now,
             iss: 'self',
-            leguuid: realUuid,
+            ipt: typeof tokenClaims.ipt === 'string' ? tokenClaims.ipt : 'PlayFab',
             mid: typeof tokenClaims.mid === 'string' ? tokenClaims.mid : '',
-            nbf: now - 60,
+            tid: typeof tokenClaims.tid === 'string' ? tokenClaims.tid : '20CA2',
+            pfcd: typeof tokenClaims.pfcd === 'number' ? tokenClaims.pfcd : now,
+            ap: typeof tokenClaims.ap === 'number' ? tokenClaims.ap : 15,
             sub: typeof tokenClaims.sub === 'string' ? tokenClaims.sub : '',
             xid: typeof tokenClaims.xid === 'string' ? tokenClaims.xid : '',
             xname: nick,
         };
 
-        const newToken = signJwt(newTokenClaims, publicKeyDer, privateKey);
+        const newToken = preSignedToken ?? signJwt(newTokenClaims, publicKeyDer, privateKey);
         const newAuthInfo = {
-            Certificate: JSON.stringify({ chain: [''] }),
             AuthenticationType: 2,
             Token: newToken,
         };
@@ -95,7 +156,7 @@ export function rewriteLogin(
         return {
             newAuthInfoJson: JSON.stringify(newAuthInfo),
             newClientDataJwt,
-            nick
+            nick,
         };
     }
 
@@ -134,6 +195,6 @@ export function rewriteLogin(
     return {
         newAuthInfoJson: JSON.stringify(newAuthInfo),
         newClientDataJwt,
-        nick
+        nick,
     };
 }

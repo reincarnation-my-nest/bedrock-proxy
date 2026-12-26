@@ -24,7 +24,7 @@ export class MobEquipmentPacket implements Packet {
     read(r: BinaryReader, protocol: number): void {
         this.runtimeEntityId = r.varUInt64();
         this.item = protocol > ProtocolVersions.Protocol1_26_10
-            ? readItemNew(r)
+            ? readItemNew(r, protocol)
             : readItemOld(r);
 
         if (protocol < ProtocolVersions.Latest && this.item.blockRuntimeId !== 0) {

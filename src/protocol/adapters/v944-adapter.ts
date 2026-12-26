@@ -13,7 +13,18 @@ export class V944Adapter implements ProtocolAdapter {
 
     filterS2C(packets: Packet[]): Packet[] {
         return packets.filter((p) => {
-            if (p.pid === 346 || p.pid === 347) return false;
+            if (
+                p.pid === 198 ||
+                p.pid === 314 ||
+                p.pid === 351 ||
+                p.pid === 352 ||
+                p.pid === 353 ||
+                p.pid === 355 ||
+                p.pid === 357 ||
+                p.pid === 359
+            ) {
+                return false;
+            }
             return true;
         });
     }

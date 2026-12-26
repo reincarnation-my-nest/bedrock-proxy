@@ -183,12 +183,12 @@ function writeOptional<T>(w: BinaryWriter, value: T | null, writer: (v: T) => vo
 }
 
 function mapSignedBlock(id: number, proto: number): number {
-    if (id < 0 || proto >= ProtocolVersions.Protocol1_26_30) return id;
+    if (id < 0 || proto >= ProtocolVersions.Latest) return id;
     return mapBlockId(id, proto) | 0;
 }
 
 function mapUnsignedBlock(id: number, proto: number): number {
-    if (id === 0xffffffff || proto >= ProtocolVersions.Protocol1_26_30) return id >>> 0;
+    if (id === 0xffffffff || proto >= ProtocolVersions.Latest) return id >>> 0;
     return mapBlockId(id, proto) >>> 0;
 }
 
@@ -469,7 +469,7 @@ export function readBiomeRecord(r: BinaryReader, proto: number): BiomeRecord {
         });
 
         let surface: BiomeSurfaceBuilder | null = null;
-        if (proto < ProtocolVersions.Latest) {
+        if (proto < ProtocolVersions.Protocol1_26_30) {
             surface = {
                 materials: readOptional(r, () => readSurface(r)),
                 overworld: r.bool(),
@@ -597,7 +597,7 @@ export function writeBiomeRecord(w: BinaryWriter, b: BiomeRecord, proto: number)
         for (const t of tags) w.u16le(t);
     });
 
-    if (proto < ProtocolVersions.Latest) {
+    if (proto < ProtocolVersions.Protocol1_26_30) {
         w.bool(false);
         return;
     }

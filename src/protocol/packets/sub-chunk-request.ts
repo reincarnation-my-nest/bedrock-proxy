@@ -13,7 +13,7 @@ export class SubChunkRequestPacket implements Packet {
     read(r: BinaryReader, protocol: number): void {
         this.dimension = r.varInt();
 
-        if (protocol >= ProtocolVersions.Latest) {
+        if (protocol >= ProtocolVersions.Protocol1_26_30) {
             const count = r.varUInt();
             this.offsets = [];
             for (let i = 0; i < count; i++) {
@@ -33,7 +33,7 @@ export class SubChunkRequestPacket implements Packet {
     write(w: BinaryWriter, protocol: number): void {
         w.varInt(this.dimension);
 
-        if (protocol >= ProtocolVersions.Latest) {
+        if (protocol >= ProtocolVersions.Protocol1_26_30) {
             w.varUInt(this.offsets.length);
             for (const [dx, dy, dz] of this.offsets) {
                 w.i8(dx);

@@ -19,6 +19,17 @@ export class BossEventPacket implements Packet {
     read(r: BinaryReader, protocol: number): void {
         this.bossUniqueEntityId = r.varInt64();
 
+        if (protocol >= ProtocolVersions.Protocol1_26_50) {
+            this.playerUniqueEntityId = 0n;
+            this.action = r.u8();
+            this.title = r.string();
+            this.filteredTitle = r.string();
+            this.healthPercentage = r.f32le();
+            this.color = r.u8();
+            this.overlay = r.u8();
+            return;
+        }
+
         if (protocol >= ProtocolVersions.Protocol1_26_30) {
             this.playerUniqueEntityId = r.varInt64();
             this.action = r.u8();
@@ -32,7 +43,7 @@ export class BossEventPacket implements Packet {
 
         this.action = r.varUInt();
         switch (this.action) {
-            case 0: // CREATE
+            case 0:
                 this.title = r.string();
                 this.filteredTitle = r.string();
                 this.healthPercentage = r.f32le();
@@ -40,24 +51,24 @@ export class BossEventPacket implements Packet {
                 this.color = r.varUInt();
                 this.overlay = r.varUInt();
                 break;
-            case 1: // REGISTER_PLAYER
-            case 3: // UNREGISTER_PLAYER
-            case 8: // QUERY
+            case 1:
+            case 3:
+            case 8:
                 this.playerUniqueEntityId = r.varInt64();
                 break;
-            case 4: // UPDATE_PERCENTAGE
+            case 4:
                 this.healthPercentage = r.f32le();
                 break;
-            case 5: // UPDATE_NAME
+            case 5:
                 this.title = r.string();
                 this.filteredTitle = r.string();
                 break;
-            case 6: // UPDATE_PROPERTIES
+            case 6:
                 this.darkenSky = r.u16le();
                 this.color = r.varUInt();
                 this.overlay = r.varUInt();
                 break;
-            case 7: // UPDATE_STYLE
+            case 7:
                 this.color = r.varUInt();
                 this.overlay = r.varUInt();
                 break;
@@ -67,7 +78,17 @@ export class BossEventPacket implements Packet {
     write(w: BinaryWriter, protocol: number): void {
         w.varInt64(this.bossUniqueEntityId);
 
-        if (protocol >= ProtocolVersions.Latest) {
+        if (protocol >= ProtocolVersions.Protocol1_26_50) {
+            w.u8(this.action);
+            w.string(this.title);
+            w.string(this.filteredTitle);
+            w.f32le(this.healthPercentage);
+            w.u8(this.color);
+            w.u8(this.overlay);
+            return;
+        }
+
+        if (protocol >= ProtocolVersions.Protocol1_26_30) {
             w.varInt64(this.playerUniqueEntityId);
             w.u8(this.action);
             w.string(this.title);
@@ -80,7 +101,7 @@ export class BossEventPacket implements Packet {
 
         w.varUInt(this.action);
         switch (this.action) {
-            case 0: // CREATE
+            case 0:
                 w.string(this.title);
                 w.string(this.filteredTitle);
                 w.f32le(this.healthPercentage);
@@ -88,24 +109,24 @@ export class BossEventPacket implements Packet {
                 w.varUInt(this.color);
                 w.varUInt(this.overlay);
                 break;
-            case 1: // REGISTER_PLAYER
-            case 3: // UNREGISTER_PLAYER
-            case 8: // QUERY
+            case 1:
+            case 3:
+            case 8:
                 w.varInt64(this.playerUniqueEntityId);
                 break;
-            case 4: // UPDATE_PERCENTAGE
+            case 4:
                 w.f32le(this.healthPercentage);
                 break;
-            case 5: // UPDATE_NAME
+            case 5:
                 w.string(this.title);
                 w.string(this.filteredTitle);
                 break;
-            case 6: // UPDATE_PROPERTIES
+            case 6:
                 w.u16le(this.darkenSky);
                 w.varUInt(this.color);
                 w.varUInt(this.overlay);
                 break;
-            case 7: // UPDATE_STYLE
+            case 7:
                 w.varUInt(this.color);
                 w.varUInt(this.overlay);
                 break;

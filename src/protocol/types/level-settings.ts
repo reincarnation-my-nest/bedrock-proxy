@@ -21,11 +21,12 @@ export class LevelSettings {
     worldGameMode = 0;
     hardcore = false;
     difficulty = 1;
-    worldSpawn: [number, number, number] =;
+    worldSpawn: [number, number, number] = [0, 0, 0];
     achievementsDisabled = false;
     editorWorldType = 0;
     createdInEditor = false;
     exportedFromEditor = false;
+    editorLevelMigrationVersion = 0;
     dayCycleLockTime = 0;
     educationEditionOffer = 0;
     educationFeaturesEnabled = false;
@@ -83,6 +84,7 @@ export class LevelSettings {
         this.editorWorldType = r.varInt();
         this.createdInEditor = r.bool();
         this.exportedFromEditor = r.bool();
+        this.editorLevelMigrationVersion = protocol >= ProtocolVersions.Protocol1_26_60 ? r.u8() : 0;
         this.dayCycleLockTime = r.varInt();
         this.educationEditionOffer = isV2168 ? r.varUInt() : r.varInt();
         this.educationFeaturesEnabled = r.bool();
@@ -162,6 +164,9 @@ export class LevelSettings {
         w.varInt(this.editorWorldType);
         w.bool(this.createdInEditor);
         w.bool(this.exportedFromEditor);
+        if (protocol >= ProtocolVersions.Protocol1_26_60) {
+            w.u8(this.editorLevelMigrationVersion);
+        }
         w.varInt(this.dayCycleLockTime);
         if (isV2168) {
             w.varUInt(this.educationEditionOffer);

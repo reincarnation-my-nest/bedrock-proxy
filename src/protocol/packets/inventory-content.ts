@@ -4,6 +4,7 @@ import { PacketIds } from './ids.js';
 import { registerPacket } from './registry.js';
 import { ProtocolVersions } from '../versions.js';
 import {
+    AIR_ITEM,
     type ItemInstance,
     readItemNew,
     readItemOld,
@@ -18,26 +19,25 @@ export class InventoryContentPacket implements Packet {
     contents: ItemInstance[] = [];
     containerName = 0;
     dynamicContainerId: number | null = null;
-    storageItem: ItemInstance | null = null;
+    storageItem: ItemInstance = { ...AIR_ITEM };
 
     read(r: BinaryReader, protocol: number): void {
-        const useNewItem = protocol >= ProtocolVersions.Latest;
+        const useNewItem = protocol >= ProtocolVersions.Protocol1_26_30;
 
         this.containerId = r.varUInt();
         const count = r.varUInt();
         this.contents = [];
-        for (let i = 0; i < count; i++) {
-            this.contents.push(useNewItem ? readItemNew(r) : readItemOld(r));
+        for (let i = 0; i !== count; i++) {
+            this.contents.push(useNewItem ? readItemNew(r, protocol) : readItemOld(r));
         }
 
         this.containerName = r.u8();
         this.dynamicContainerId = r.bool() ? r.u32le() : null;
-
-        this.storageItem = useNewItem ? readItemNew(r) : readItemOld(r);
+        this.storageItem = useNewItem ? readItemNew(r, protocol) : readItemOld(r);
     }
 
     write(w: BinaryWriter, protocol: number): void {
-        const useNewItem = protocol >= ProtocolVersions.Latest;
+        const useNewItem = protocol >= ProtocolVersions.Protocol1_26_30;
 
         w.varUInt(this.containerId);
         w.varUInt(this.contents.length);
@@ -57,12 +57,10 @@ export class InventoryContentPacket implements Packet {
             w.bool(false);
         }
 
-        if (this.storageItem) {
-            if (useNewItem) {
-                writeItemNew(w, this.storageItem, protocol);
-            } else {
-                writeItemOld(w, this.storageItem, protocol);
-            }
+        if (useNewItem) {
+            writeItemNew(w, this.storageItem, protocol);
+        } else {
+            writeItemOld(w, this.storageItem, protocol);
         }
     }
 }

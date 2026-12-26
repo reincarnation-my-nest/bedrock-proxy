@@ -1,5 +1,9 @@
 import type { Endpoint } from '../raknet/conn.js';
 import type { Conn } from '../raknet/conn.js';
+import type { NetherNetConn } from '../nethernet/conn.js';
+import type { ServerNetherNetConn } from '../nethernet/listener.js';
+
+export type AnyConn = Conn | NetherNetConn | ServerNetherNetConn;
 
 export interface ClientSession {
     remote: string;
@@ -9,13 +13,13 @@ export interface ClientSession {
     encryptionEnabled: boolean;
     compressionEnabled: boolean;
     disconnectSide: 'client' | 'server' | 'unknown';
-    clientConn: Conn | null;
+    clientConn: AnyConn | null;
 }
 
 export class SessionManager {
     private sessions = new Map<string, ClientSession>();
 
-    create(remote: Endpoint, protocol: number, clientConn: Conn): ClientSession {
+    create(remote: Endpoint, protocol: number, clientConn: AnyConn | null): ClientSession {
         const key = `${remote.address}:${remote.port}`;
         const session: ClientSession = {
             remote: key,

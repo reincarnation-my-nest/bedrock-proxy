@@ -43,7 +43,7 @@ function interpolate(
     params: Record<string, unknown>,
 ): string {
     return template.replace(/\{([a-zA-Z_][a-zA-Z0-9_]*)\}/g, (match, key) => {
-        if (key in COLORS || key.startsWith("/")) return match; // не трогаем цветные теги
+        if (key in COLORS || key.startsWith("/")) return match;
         const value = params[key];
         return value === undefined ? match : String(value);
     });

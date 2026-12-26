@@ -8,6 +8,7 @@ import {
     readEntityDataMap,
     writeEntityDataMap,
 } from './set-entity-data.js';
+
 interface EntityAttribute {
     name: string;
     min: number;
@@ -33,8 +34,9 @@ export class AddActorPacket implements Packet {
     attributes: EntityAttribute[] = [];
     metadata: EntityDataEntry[] = [];
     tail: Buffer = Buffer.alloc(0);
+    passengerOfBlockTail: Buffer = Buffer.alloc(0);
 
-    read(r: BinaryReader, _protocol: number): void {
+    read(r: BinaryReader, protocol: number): void {
         this.uniqueEntityId = r.varInt64();
         this.runtimeEntityId = r.varUInt64();
         this.identifier = r.string();
@@ -60,8 +62,34 @@ export class AddActorPacket implements Packet {
             });
         }
 
-        this.metadata = readEntityDataMap(r);
-        this.tail = r.remaining > 0 ? r.bytes(r.remaining) : Buffer.alloc(0);
+        this.metadata = readEntityDataMap(r, protocol);
+
+        const tailStart = r.offset;
+        const intPropsCount = r.varUInt();
+        for (let i = 0; i < intPropsCount; i++) {
+            r.varUInt();
+            r.varInt();
+        }
+        const floatPropsCount = r.varUInt();
+        for (let i = 0; i < floatPropsCount; i++) {
+            r.varUInt();
+            r.f32le();
+        }
+        const linksCount = r.varUInt();
+        for (let i = 0; i < linksCount; i++) {
+            r.varInt64();
+            r.varInt64();
+            r.u8();
+            r.bool();
+            r.bool();
+        }
+        this.tail = r.data.subarray(tailStart, r.offset);
+
+        if (protocol >= ProtocolVersions.Protocol1_26_60 && r.remaining > 0) {
+            this.passengerOfBlockTail = r.bytes(r.remaining);
+        } else {
+            this.passengerOfBlockTail = Buffer.alloc(0);
+        }
     }
 
     write(w: BinaryWriter, protocol: number): void {
@@ -87,13 +115,21 @@ export class AddActorPacket implements Packet {
             w.f32le(a.current);
         }
 
-        const outMeta = protocol <= ProtocolVersions.Protocol1_26_10
-            ? this.metadata.filter((e) => e.key !== 139 && e.key !== 140)
-            : this.metadata;
+        let outMeta = this.metadata;
+        if (protocol < ProtocolVersions.Protocol1_26_60) {
+            outMeta = outMeta.filter((e) => e.key !== 141);
+        }
+        if (protocol <= ProtocolVersions.Protocol1_26_10) {
+            outMeta = outMeta.filter((e) => e.key !== 139 && e.key !== 140);
+        }
 
-        writeEntityDataMap(w, outMeta);
+        writeEntityDataMap(w, outMeta, protocol);
+
         if (this.tail.length > 0) {
             w.bytes(this.tail);
+        }
+        if (protocol >= ProtocolVersions.Protocol1_26_60 && this.passengerOfBlockTail.length > 0) {
+            w.bytes(this.passengerOfBlockTail);
         }
     }
 }

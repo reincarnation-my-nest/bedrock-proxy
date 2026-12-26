@@ -179,7 +179,6 @@ function loadBlocksWithHashes(filePath: string): ParsedBlock[] {
         const statesTag = root.val.get('states');
         const name = nameTag?.type === 8 ? nameTag.val : '';
 
-        // Собираем канонический Compound (только name + отсортированные states) для FNV-1a хэша
         const canonical = new Map<string, NbtVal>();
         canonical.set('name', { type: 8, val: name });
         canonical.set('states', statesTag?.type === 10 ? statesTag : { type: 10, val: new Map() });
@@ -237,8 +236,8 @@ function buildMaps(fromProto: string, toProto: string, dir = 'data'): void {
     console.log(`[OK] ${fromProto} -> ${toProto}: ${fromBlocks.length} блоков (точных: ${exact})`);
 }
 
-for (const target of ['975', '944', '924']) {
+for (const target of ['2193', '2168', '1001', '975', '944', '924']) {
     if (fs.existsSync(path.join('data', `blocks_${target}.nbt`))) {
-        buildMaps('1001', target, 'data');
+        buildMaps('2225', target, 'data');
     }
 }
